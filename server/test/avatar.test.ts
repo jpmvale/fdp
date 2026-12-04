@@ -372,16 +372,28 @@ describe('CA-371: metadados não sobrevivem', () => {
         IFD0: { Copyright: 'Fulano', Make: 'ACME', Model: 'Camera X' },
         // A câmera do celular grava isto. O avatar é público por link (D-4):
         // entregar de onde a foto foi tirada é entregar onde a pessoa mora.
-        // O `as never` é porque o tipo do `sharp` só declara as IFD comuns; o
-        // runtime aceita qualquer bloco, e GPS é justamente o que interessa.
-        GPS: { GPSLatitudeRef: 'S', GPSLongitudeRef: 'W' },
-      } as never)
+        // O bloco de GPS do EXIF é o IFD3. Até 04/12/2026 isto era `GPS:`, que o
+        // `sharp` 0.35.4 aceitava sem gravar nada, e o teste passava sem GPS.
+        IFD3: {
+          GPSLatitudeRef: 'S',
+          GPSLatitude: '23/1 32/1 0/1',
+          GPSLongitudeRef: 'W',
+          GPSLongitude: '46/1 38/1 0/1',
+        },
+      })
       .jpeg()
       .toBuffer();
 
     // Confere que a entrada REALMENTE tinha o metadado — sem isto o teste
-    // passaria mesmo se a montagem estivesse errada.
-    expect((await sharp(comExif).metadata()).exif).toBeDefined();
+    // passaria mesmo se a montagem estivesse errada (e passou, com o `GPS:`).
+    // O IFD0 sozinho já deixa o `exif` definido; o que prova o GPS é o
+    // ponteiro GPSInfo (tag 0x8825), em qualquer ordem de bytes.
+    const exifEntrada = (await sharp(comExif).metadata()).exif;
+    expect(exifEntrada).toBeDefined();
+    const temGps = [Buffer.from([0x25, 0x88]), Buffer.from([0x88, 0x25])].some((tag) =>
+      exifEntrada!.includes(tag),
+    );
+    expect(temGps).toBe(true);
 
     const r = await processarAvatar(comExif, { deposito });
     if (!r.ok) throw new Error('falhou');
