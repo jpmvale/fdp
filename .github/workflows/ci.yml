@@ -47,13 +47,15 @@ jobs:
       # referência num `expect` conferiria um caso; um servidor de verdade
       # confere o protocolo.
       #
-      # Sobe aqui, e não em `services:`, porque a imagem do MinIO exige o
-      # comando `server /data` e `services:` não deixa passar comando nenhum.
+      # A imagem oficial (`minio/minio`) saiu do Docker Hub e do Quay: o MinIO
+      # deixou de publicar a edição comunitária. A `bitnamilegacy/minio` é a
+      # última da Bitnami, congelada, e sobe o servidor sozinha (sem `server
+      # /data`). Tag fixa: congelada hoje, mas `latest` some sem aviso também.
       - name: MinIO de pé
         run: |
           docker run -d --name fdp-minio -p 9000:9000 \
             -e MINIO_ROOT_USER=fdpteste -e MINIO_ROOT_PASSWORD=fdptestesenha \
-            minio/minio:latest server /data
+            bitnamilegacy/minio:2025.7.23-debian-12-r5
 
           # Espera ativa com teto. Sem ela, o primeiro teste corre contra um
           # servidor que ainda não abriu a porta, e a falha parece da
