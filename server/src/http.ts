@@ -507,7 +507,10 @@ export function createHttpApp(options: HttpOptions): Hono<{ Bindings: HttpBindin
     // O nonce entra nos scripts do build também: sem ele o CSP recusa o
     // bundle, e a tela fica branca sem erro visível no servidor.
     let html = readFileSync(caminhoDe(clientPath, 'index.html'), 'utf8')
-      .replaceAll('<script type="module"', `<script type="module" nonce="${nonce}"`);
+      .replaceAll('<script type="module"', `<script type="module" nonce="${nonce}"`)
+      // O script das métricas (pulso) não é módulo do build, então a troca acima não o
+      // pega. Sem nonce o CSP o recusa em silêncio e o app só deixa de ser contado.
+      .replaceAll('<script defer src="/p.js"', `<script defer nonce="${nonce}" src="/p.js"`);
 
     /**
      * `og:image` precisa ser ABSOLUTA.
