@@ -27,6 +27,11 @@ export function Avatar({ avatar, tamanho = 34 }: { avatar: AvatarProto; tamanho?
         fontSize: tamanho * 0.55,
         overflow: 'hidden',
         position: 'relative',
+        // Um fio de luz por dentro e uma sombra curta por fora: no escuro, é o
+        // que faz o quadrado colorido parecer uma peça sobre a mesa e não um
+        // recorte no fundo. Não toca na COR — ela é cobrada por CA-344/CA-345.
+        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.16), 0 1px 2px rgba(0,0,0,0.45)',
+        lineHeight: 1,
       }}
     >
       {avatar.emoji}
