@@ -1,4 +1,5 @@
 import type { EstadoConexao } from '../net/socket';
+import { Icone, type NomeDoIcone } from './Icone';
 
 /**
  * `07` §2.6: cinco estados, e cada um bloqueia uma coisa diferente.
@@ -19,20 +20,10 @@ export function FaixaConexao({ estado }: { estado: EstadoConexao }) {
     : 'Reconectando você à mesa — a mesa continua aí, você acompanha o que perdeu.';
 
   return (
-    <div
-      role="status"
-      style={{
-        padding: '9px 12px',
-        borderRadius: 'var(--r-md)',
-        background: 'rgba(145,132,217,0.12)',
-        boxShadow: 'inset 0 0 0 1px var(--acento)',
-        fontSize: 13,
-        display: 'flex',
-        gap: 8,
-        alignItems: 'center',
-      }}
-    >
-      <span aria-hidden>{estado === 'CONECTANDO' ? '◐' : '↻'}</span>
+    <div role="status" className="recado recado--acento" style={{ alignItems: 'center' }}>
+      {/* O ícone gira enquanto a conexão volta: é o sinal de que algo está
+          acontecendo, e não de que a tela travou. */}
+      <Icone nome="recarregar" tamanho={18} className="conexao-gira" />
       <span>{texto}</span>
     </div>
   );
@@ -55,7 +46,7 @@ export function BloqueioConexao({ estado, codigo, aoJogarAqui, aoVoltar }: {
 
   const conteudo = {
     SESSAO_ASSUMIDA: {
-      icone: '⧉',
+      icone: 'abas' as NomeDoIcone,
       titulo: 'Você abriu a partida em outra aba',
       corpo: 'Só uma pode jogar. Se a mesa está aqui, é só retomar.',
       acao: 'Jogar aqui',
@@ -63,7 +54,7 @@ export function BloqueioConexao({ estado, codigo, aoJogarAqui, aoVoltar }: {
       cheia: false,
     },
     ENCERRADA: {
-      icone: '✕',
+      icone: 'sair' as NomeDoIcone,
       titulo: codigo ? `A sala ${codigo} foi encerrada` : 'A sala foi encerrada',
       corpo: 'Nada mais acontece aqui.',
       acao: 'Voltar ao início',
@@ -71,7 +62,7 @@ export function BloqueioConexao({ estado, codigo, aoJogarAqui, aoVoltar }: {
       cheia: true,
     },
     DESATUALIZADO: {
-      icone: '↻',
+      icone: 'recarregar' as NomeDoIcone,
       titulo: 'O jogo foi atualizado',
       corpo: 'Recarregue para voltar à mesa. Sua cadeira fica guardada.',
       acao: 'Recarregar',
@@ -85,23 +76,20 @@ export function BloqueioConexao({ estado, codigo, aoJogarAqui, aoVoltar }: {
       role="alertdialog"
       aria-modal="true"
       aria-label={conteudo.titulo}
+      className="bloqueio"
       style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 20,
-        display: 'grid',
-        placeItems: 'center',
-        padding: 20,
         // Tela cheia opaca para o que é definitivo; véu translúcido para o que
         // é recuperável — dá para ver que a mesa continua ali atrás.
         background: conteudo.cheia ? 'var(--fundo)' : 'rgba(8,11,20,0.86)',
       }}
     >
-      <div className="cartao pilha" style={{ gap: 12, maxWidth: 340, textAlign: 'center' }}>
-        <span aria-hidden style={{ fontSize: 28, color: 'var(--acento-claro)' }}>{conteudo.icone}</span>
-        <h2 style={{ fontSize: 20, fontWeight: 500 }}>{conteudo.titulo}</h2>
+      <div className="cartao bloqueio-cartao">
+        <span aria-hidden className="bloqueio-icone">
+          <Icone nome={conteudo.icone} tamanho={26} />
+        </span>
+        <h2 style={{ fontSize: 'var(--t-titulo)' }}>{conteudo.titulo}</h2>
         <p className="fraco">{conteudo.corpo}</p>
-        <button onClick={conteudo.aoAgir}>{conteudo.acao}</button>
+        <button className="grande" onClick={conteudo.aoAgir}>{conteudo.acao}</button>
       </div>
     </div>
   );

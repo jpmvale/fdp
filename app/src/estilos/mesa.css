@@ -1,0 +1,311 @@
+/* A mesa: avisos, balões, a vez, o layout em tela larga e o zoom do feltro.
+ *
+ * Saiu de `estilos.css` na rodada visual de 12/2026, sem mudar uma regra: a
+ * base (tokens, botões, cartões) fica lá, e cada área da interface tem o seu
+ * arquivo em `estilos/`. Os tokens continuam em `estilos.css` — é de lá que
+ * `contraste.test.ts` e `paleta.test.ts` os leem.
+ */
+
+/* O aviso de quem levou a vaza: entra e sai deslizando de leve. Some sozinho —
+   é informação de passagem, e um banner que fica vira ruído em cima da mesa. */
+@keyframes aviso-vaza-entra {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: none; }
+}
+.aviso-vaza { animation: aviso-vaza-entra 180ms ease-out; }
+.aviso-vaza.saindo {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 220ms ease-in, transform 220ms ease-in;
+}
+
+/* Balões: sobem do assento, ficam, e somem. Curto de propósito — a mesa é a
+   informação, e o balão é o aviso de que ela mudou. */
+@keyframes balao-entra {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.94); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+.balao { animation: balao-entra 180ms ease-out; }
+.balao.saindo {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-8px);
+  transition: opacity 240ms ease-in, transform 240ms ease-in;
+}
+
+/* O balão de vida é sinal, não texto: entra e sai mais rápido que o de chat,
+   que carrega palavras para ler. */
+.balao.balao-vida { animation-duration: 110ms; }
+.balao.balao-vida.saindo {
+  transform: translateX(-50%) translateY(-6px);
+  transition: opacity 130ms ease-in, transform 130ms ease-in;
+}
+
+/* O coração que cai: o débito de vida é o momento de maior carga da partida
+   (`07` §2.4) e não pode ser um número que muda sozinho. */
+@keyframes coracao-cai {
+  0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(18px) rotate(28deg); }
+}
+.coracao-caindo {
+  display: inline-block;
+  animation: coracao-cai 900ms ease-in forwards;
+}
+
+
+/* A barra pulsa quando o tempo aperta — e só para quem está na vez.
+   É o segundo canal do aviso sonoro: quem joga sem som continua avisado
+   (RNF-031, cor nunca é o único canal — aqui há cor, movimento e o som). */
+@keyframes barra-pulsa {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+.barra-apertando { animation: barra-pulsa 520ms ease-in-out infinite; }
+
+/* É A SUA VEZ: a mesa inteira acende quando a vez chega.
+
+   O som resolve para quem está com o celular no ouvido; isto resolve para
+   quem está olhando a tela de longe, no meio da conversa, e para quem joga no
+   mudo — que é metade de quem joga no celular (RNF-031: o aviso tem som, cor,
+   movimento E texto; nenhum deles sozinho).
+
+   O pulso é lento de propósito: um ciclo de 1,4 s dá ~0,7 piscada por segundo,
+   muito abaixo das 3/s que disparam convulsão fotossensível (WCAG 2.3.1).
+   Pisca-pisca de alarme aqui seria hostil, e o jogo é de mesa de bar.
+
+   Movimento reduzido é tratado LOGO ABAIXO, com regra própria. Eu tinha
+   suposto que a regra global bastava — ela corta a duração para 0,01 ms — e
+   medi o resultado: a animação não para no último quadro, ela cicla depressa
+   demais e congela onde calhar. Caiu no quadro fraco (alpha 0,40), ou seja, o
+   aviso ficava PÁLIDO justamente para quem pediu menos movimento. */
+@keyframes vez-pulsa {
+  0%, 100% {
+    border-color: var(--vidas);
+    box-shadow: 0 0 14px 2px rgba(239, 77, 90, 0.38), inset 0 0 26px rgba(239, 77, 90, 0.16);
+  }
+  50% {
+    border-color: rgba(239, 77, 90, 0.34);
+    box-shadow: 0 0 4px 0 rgba(239, 77, 90, 0.10), inset 0 0 8px rgba(239, 77, 90, 0.04);
+  }
+}
+
+.vez-borda {
+  border: 2px solid var(--vidas);
+  animation: vez-pulsa 1.4s ease-in-out infinite;
+}
+
+.vez-aviso {
+  animation: vez-pulsa 1.4s ease-in-out infinite;
+}
+
+/* Sem movimento, o aviso fica CHEIO e parado — nunca pálido (RNF-034).
+
+   É `animation-name` e não o atalho `animation`: a regra global marca
+   `animation-duration` com `!important`, e o atalho perderia a duração para
+   ela e continuaria animando. Trocar o nome por `none` desliga a animação
+   inteira sem disputar propriedade nenhuma. */
+@media (prefers-reduced-motion: reduce) {
+  .vez-borda, .vez-aviso {
+    animation-name: none;
+    border-color: var(--vidas);
+  }
+  .vez-borda {
+    box-shadow: 0 0 14px 2px rgba(239, 77, 90, 0.38), inset 0 0 26px rgba(239, 77, 90, 0.16);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   A mesa em tela larga: chat na lateral direita.
+   --------------------------------------------------------------------------- */
+
+/* A casca estreita (`.casca`) e a razão dela ficam em `estilos.css`; aqui só o
+ * que a MESA faz com ela em tela larga. */
+.mesa-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/*
+ * 900 px, e não um valor redondo qualquer: é onde 460 px de mesa + 320 px de
+ * chat + respiro passam a caber sem espremer nenhum dos dois. Abaixo disso o
+ * chat empilhado embaixo continua sendo o certo — foi assim que ele nasceu, e
+ * no celular é o único jeito.
+ */
+@media (min-width: 900px) {
+  .casca--mesa {
+    max-width: 900px;
+  }
+
+  .mesa-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+    gap: 16px;
+  }
+
+  .mesa-principal,
+  .mesa-lateral {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  /*
+   * Grudada no topo: a conversa acompanha quem rola a mão de cartas para
+   * baixo. `max-height` com rolagem própria porque uma lateral mais alta que
+   * a janela rolaria a página inteira para ser lida, e aí ela deixaria de
+   * estar ao lado da mesa — que é o ponto de a pôr aqui.
+   */
+  .mesa-lateral {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * O zoom da mesa no desktop.
+ *
+ * O feltro é desenhado para 360 px de largura e 372 de altura, e a geometria
+ * de dentro é MEDIDA nesses pixels (CA-362). Um layout fluido moveria as
+ * medidas e, pior, deixava a mesa achatada no monitor: os assentos se
+ * espalhavam pela largura e cada um continuava com os mesmos 104 px, com a
+ * altura presa em 372.
+ *
+ * `scale` resolve os dois: as coordenadas internas não mudam — o teste
+ * continua valendo — e a mesa cresce inteira, com carta, avatar e texto na
+ * mesma proporção. É zoom, e não esticar.
+ *
+ * O palco reserva a altura, porque `transform` não ocupa espaço no layout:
+ * sem ele, o que vem depois (o botão de jogar, as suas cartas) subiria por
+ * baixo da mesa ampliada.
+ * ------------------------------------------------------------------------- */
+:root {
+  --zoom-mesa: 1;
+}
+
+.feltro-palco {
+  height: calc(372px * var(--zoom-mesa));
+  overflow: visible;
+}
+
+.feltro-zoom {
+  width: 360px;
+  transform: scale(var(--zoom-mesa));
+  /*
+   * Origem no canto, e a centralização feita à mão.
+   *
+   * `margin: 0 auto` com origem no centro parecia equivalente e não é: `auto`
+   * só centraliza enquanto a caixa CABE. Quando os 360 px de projeto são mais
+   * largos que o espaço — e é o caso a partir de 384 px de tela —, a margem
+   * vira zero, a caixa começa colada à esquerda e o `scale` reduz em torno de
+   * um centro que já está fora do lugar: a mesa encolhia e continuava
+   * transbordando pela direita.
+   *
+   * `100% - 360px * var(--zoom-mesa)` é largura menos LARGURA — comprimento
+   * vezes número dá comprimento, e essa conta o CSS aceita. É a diferença entre
+   * esta linha e a que não funcionou.
+   */
+  transform-origin: top left;
+  margin-left: calc((100% - 360px * var(--zoom-mesa)) / 2);
+}
+
+/*
+ * O zoom sai da ALTURA disponível, não da largura.
+ *
+ * A primeira versão errou por largura: um ultrawide de 2560×1080 ganhava zoom
+ * 2 e o documento passava a exigir ROLAGEM — a pessoa não via a mesa e a
+ * própria mão ao mesmo tempo, que é o ponto inteiro de ampliar. Ultrawide é
+ * largo e BAIXO, e quem decide se cabe é a altura.
+ *
+ * A segunda versão tentou `clamp(1, calc((100vh - 390px) / 372), 2)` e falhou
+ * EM SILÊNCIO: dividir comprimento por número devolve comprimento, `scale()`
+ * recusou o valor e caiu para 1. Não deu erro em lugar nenhum — a mesa
+ * simplesmente não crescia.
+ *
+ * Então são faixas de altura, com os limiares saindo da conta e não de
+ * chute. Fora do feltro, a tela gasta cerca de 390 px com cabeçalho, barra do
+ * turno, botão de jogar e as suas cartas; o zoom que cabe é (altura − 390)/372:
+ *
+ * |  altura | cabe até | usado |
+ * |---|---|---|
+ * |   900   |   1,37   |  1,3  |
+ * |  1020   |   1,69   |  1,80 |
+ * |  1200   |   2,18   |  2    |
+ *
+ * Os 390 px de folga são a conta do CELULAR, onde o chat fica empilhado
+ * embaixo. No desktop ele vai para a lateral, então sobra mais altura — medido
+ * em 1920×1080: 170 px ociosos com o zoom da conta. Daí 1,80 na faixa de 1020,
+ * acima do que a fórmula conservadora daria, e conferido nas duas fases (a de
+ * apostas é a mais alta, por causa da fileira de botões).
+ *
+ * Foi 1,85 por um momento, e o documento chegou a 1091 px numa tela de 1080 —
+ * 11 px de barra de rolagem piscando entre fases. Zoom que aparece e some é
+ * pior que zoom um pouco menor.
+ *
+ * Teto de 2 porque acima disso a mesa passa a exigir mover a cabeça para ver
+ * os dois lados, e uma carta de 136 px não fica mais legível que uma de 68.
+ */
+@media (min-width: 900px) and (min-height: 880px) {
+  :root { --zoom-mesa: 1.3; }
+}
+
+@media (min-width: 900px) and (min-height: 1020px) {
+  :root { --zoom-mesa: 1.8; }
+}
+
+/*
+ * E o zoom também ENCOLHE — que é o que faltava.
+ *
+ * O feltro tem 360 px fixos por construção: a geometria dele é medida em
+ * pixels, e CA-362 defende essa medida. Isso funcionava até alguém ampliar o
+ * texto: a 200% de zoom, a largura efetiva cai pela metade, e a mesa passava a
+ * exigir ROLAGEM HORIZONTAL — falha de WCAG 1.4.10, encontrada pelo CA-144.
+ *
+ * A saída não é reflow: reflow desmontaria a mesa, e a disposição dos assentos
+ * ao redor do feltro É a informação. É o mesmo `scale` que amplia no monitor,
+ * agora para o outro lado — a mesa inteira encolhe junta, com carta, avatar e
+ * texto na mesma proporção, e o sistema de coordenadas de dentro fica intacto.
+ *
+ * Aqui a largura MANDA, ao contrário do zoom para cima: crescer é uma escolha
+ * de conforto e depende da altura; encolher é obrigação, e quem a impõe é a
+ * borda da tela.
+ *
+ * Em degraus, e não `calc((100vw - 24px) / 360)` — que foi a minha primeira
+ * versão e não funciona: comprimento dividido por número dá COMPRIMENTO, e
+ * `scale()` recusa comprimento e cai no valor padrão, em silêncio. É o mesmo
+ * erro descrito três parágrafos acima, cometido de novo por quem o escreveu.
+ * Fica registrado aqui em vez de apagado: a lição só cola se o remendo contar
+ * por que existe.
+ *
+ * Cada degrau usa o fator que serve à largura mais ESTREITA da faixa dele —
+ * senão a borda inferior de cada faixa transborda de novo.
+ */
+@media (max-width: 383px) { :root { --zoom-mesa: 0.93; } }
+@media (max-width: 359px) { :root { --zoom-mesa: 0.86; } }
+@media (max-width: 335px) { :root { --zoom-mesa: 0.80; } }
+@media (max-width: 311px) { :root { --zoom-mesa: 0.72; } }
+@media (max-width: 287px) { :root { --zoom-mesa: 0.64; } }
+
+@media (min-width: 1280px) and (min-height: 1200px) {
+  :root { --zoom-mesa: 2; }
+}
+
+/*
+ * A casca acompanha o zoom.
+ *
+ * 900 px cabiam 460 de mesa + 320 de chat. Com a mesa ampliada, o mesmo teto
+ * espremeria a conversa ou cortaria o feltro — e num ultrawide sobrava metade
+ * da tela vazia enquanto a mesa não cabia.
+ */
+@media (min-width: 1280px) {
+  .casca--mesa { max-width: 1080px; }
+}
+
+@media (min-width: 1700px) {
+  .casca--mesa { max-width: 1240px; }
+}
+

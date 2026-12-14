@@ -21,6 +21,7 @@ import { Conta } from './screens/Conta';
 import { CriarConta } from './screens/CriarConta';
 import { PerfilPublico } from './screens/PerfilPublico';
 import { Folha } from './components/Folha';
+import { Icone } from './components/Icone';
 import { Menu } from './screens/Menu';
 import { Regras } from './screens/Regras';
 import { Lobby } from './screens/Lobby';
@@ -429,7 +430,11 @@ export function App() {
           aoFechar={() => setPerfilPublico(null)}
         />
 
-        <Erro texto={estado.erro} />
+        {/* Os avisos também aqui. Só o erro era desenhado neste ramo, e três
+            `avisar()` de fora da sala — "Você entrou", "Perfil salvo", "Você
+            saiu da conta" — mudavam o estado sem que nada na árvore olhasse
+            para ele: a pessoa salvava o perfil e a tela não dizia nada. */}
+        <Flutuantes avisos={estado.avisos} erro={estado.erro} />
         {bloqueioAtual}
         {/* Fora da sala não há mesa para voltar nem partida para abandonar:
             só as regras. O ☰ completo pressupõe as duas coisas. */}
@@ -446,7 +451,7 @@ export function App() {
           <Folha
             rotulo="Como se joga"
             aoFechar={() => setRegrasAbertas(false)}
-            cabecalho={<b style={{ fontSize: 15 }}>Como se joga</b>}
+            cabecalho={<h2 style={{ fontSize: 'var(--t-destaque)' }}>Como se joga</h2>}
           >
             <Regras />
             <button onClick={() => setRegrasAbertas(false)}>Voltar</button>
@@ -486,7 +491,7 @@ export function App() {
       />
 
       {perfilAberto && (
-        <Sobreposicao>
+        <Folha rotulo="Trocar apelido e cara" semTopo aoFechar={() => setPerfilAberto(false)}>
           <Perfil
             /**
              * R-4 do plano 01 §5.1, e a armadilha desta fase.
@@ -516,7 +521,7 @@ export function App() {
               setPerfilAberto(false);
             }}
           />
-        </Sobreposicao>
+        </Folha>
       )}
 
       {acabou && partida ? (
@@ -592,8 +597,7 @@ export function App() {
         />
       )}
 
-      <Avisos avisos={estado.avisos} />
-      <Erro texto={estado.erro} />
+      <Flutuantes avisos={estado.avisos} erro={estado.erro} />
       {bloqueioAtual}
       {regrasAbertas && (
         <Menu
@@ -606,19 +610,6 @@ export function App() {
         />
       )}
     </Casca>
-  );
-}
-
-/** Uma tela inteira por cima da atual, com o mesmo respiro da casca. */
-function Sobreposicao({ children }: { children: React.ReactNode }) {
-  return (
-    <div style={{
-      position: 'fixed', inset: 0, zIndex: 15,
-      background: 'var(--fundo)', overflowY: 'auto',
-      padding: '12px 12px calc(24px + env(safe-area-inset-bottom))',
-    }}>
-      <div style={{ maxWidth: 460, margin: '0 auto' }}>{children}</div>
-    </div>
   );
 }
 
@@ -639,57 +630,60 @@ function FolhaDePerfil({ slug, meuSlug, aoFechar }: {
   aoFechar: () => void;
 }) {
   if (!slug) return null;
-  return (
-    <Sobreposicao>
-      <PerfilPublico slug={slug} meu={slug === meuSlug} aoFechar={aoFechar} />
-    </Sobreposicao>
-  );
+  // Sem embrulho: o `PerfilPublico` já abre a própria `Folha`, e uma
+  // sobreposição em volta dela eram dois véus e duas rolagens empilhados.
+  return <PerfilPublico slug={slug} meu={slug === meuSlug} aoFechar={aoFechar} />;
 }
 
 function Casca({ children, largo = false }: { children: React.ReactNode; largo?: boolean }) {
   return (
     <main
-      /* A largura vive no CSS, e não aqui, porque ela depende de uma media
-         query — e `style` inline não tem media query. `largo` só é ligado na
-         MESA: é a única tela com duas coisas para olhar ao mesmo tempo. */
+      /* Largura, respiro e áreas seguras vivem no CSS (`.casca`), e não aqui,
+         porque dependem de media query — e `style` inline não tem media query.
+         `largo` só é ligado na MESA: é a única tela com duas coisas para olhar
+         ao mesmo tempo. */
       className={largo ? 'casca casca--mesa' : 'casca'}
-      style={{
-        padding: '12px 12px calc(16px + env(safe-area-inset-bottom))',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-      }}
     >
       {children}
     </main>
   );
 }
 
-function Erro({ texto }: { texto: string | null }) {
-  if (!texto) return null;
+/**
+ * Os avisos que flutuam no alto: a narração da mesa e o erro.
+ *
+ * As duas regiões ficam SEMPRE montadas, mesmo vazias. Região viva que nasce
+ * já com o texto dentro não é anunciada por metade dos leitores de tela — eles
+ * observam mudança numa região que já conheciam, e não a chegada dela.
+ *
+ * `status` para a narração (espera a vez de falar) e `alert` para o erro
+ * (interrompe): são urgências diferentes, e por isso dois nós e não um.
+ */
+function Flutuantes({ avisos, erro }: {
+  avisos: { id: string; texto: string }[];
+  erro: string | null;
+}) {
   return (
-    <div role="alert" style={{
-      position: 'fixed', left: '50%', bottom: 16, transform: 'translateX(-50%)',
-      background: 'var(--vidas)', color: '#fff', padding: '11px 16px',
-      borderRadius: 'var(--r-md)', maxWidth: '92vw', zIndex: 9,
-    }}>
-      {texto}
-    </div>
-  );
-}
-
-function Avisos({ avisos }: { avisos: { id: string; texto: string }[] }) {
-  if (avisos.length === 0) return null;
-  return (
-    <div role="status" className="pilha" style={{ gap: 4 }}>
-      {avisos.map((a) => (
-        <div key={a.id} style={{
-          fontSize: 13, padding: '8px 10px', borderRadius: 'var(--r-sm)',
-          background: 'rgba(255,255,255,0.05)', color: 'var(--texto-medio)',
-        }}>
-          {a.texto}
-        </div>
-      ))}
+    <div className="avisos-flutuantes">
+      <div role="alert">
+        {erro && (
+          <div className="toast toast--erro">
+            <Icone nome="alerta" tamanho={18} />
+            <span>{erro}</span>
+          </div>
+        )}
+      </div>
+      <div role="status">
+        {/* Três à vista, dos quatro que a loja guarda: quatro empilhados
+            cobriam os assentos de cima da mesa em 360 px, e o quarto é sempre
+            o mais velho — o que já deu tempo de ler. */}
+        {avisos.slice(0, 3).map((a) => (
+          <div key={a.id} className="toast">
+            <Icone nome="info" tamanho={18} />
+            <span>{a.texto}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
