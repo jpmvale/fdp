@@ -2,3 +2,742 @@
  *
  * Ver a nota no topo de `mesa.css` sobre a divisão dos arquivos.
  */
+
+/* ===========================================================================
+ * Fim de partida.
+ * ======================================================================== */
+
+.fim { padding-bottom: var(--e-2); }
+
+/* ---------------------------------------------------------------------------
+ * O cartão do vencedor.
+ *
+ * O fundo DECLARADO é `--superficie`, chapado como o de todo cartão; a luz
+ * dourada mora num pseudo-elemento atrás do conteúdo. Com o gradiente no
+ * `background` do próprio cartão, o `axe-core` deixaria de medir o nome do
+ * vencedor — justamente o texto mais importante da tela (CA-140).
+ * ------------------------------------------------------------------------- */
+.fim-vitoria {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-4);
+  padding: var(--e-5) var(--e-5) var(--e-6);
+  text-align: center;
+  box-shadow: var(--sombra-2);
+}
+.fim-vitoria::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.fim-vitoria--ouro { border-color: var(--ouro-borda); }
+.fim-vitoria--ouro::before {
+  background: radial-gradient(120% 70% at 50% 0%, rgba(224, 163, 58, 0.14), transparent 70%);
+}
+/* A vitória é SUA: borda cheia, halo e a luz mais forte. É a única tela do
+   produto em que o dourado ocupa área — e só para quem ganhou. */
+.fim-vitoria--minha {
+  border-color: var(--ouro);
+  box-shadow: var(--sombra-2), 0 0 0 3px var(--ouro-suave), 0 18px 50px -20px rgba(224, 163, 58, 0.45);
+}
+.fim-vitoria--minha::before {
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(243, 200, 115, 0.24), transparent 72%),
+    radial-gradient(140% 90% at 50% 110%, rgba(224, 163, 58, 0.08), transparent 70%);
+}
+.fim-vitoria--ouro > .rotulo,
+.fim-vitoria--minha > .rotulo { color: var(--ouro-claro); }
+
+/* O palco: coroa por cima do avatar, que fica num anel dourado. */
+.fim-vitoria-palco {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fim-vitoria-coroa {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: -14px;
+  border-radius: 50%;
+  background: var(--ouro);
+  color: var(--tinta);
+  box-shadow: 0 0 0 3px var(--superficie), 0 4px 14px -4px rgba(224, 163, 58, 0.8);
+}
+.fim-vitoria-avatares {
+  display: flex;
+  justify-content: center;
+  gap: var(--e-3);
+}
+.fim-vitoria-avatar {
+  display: block;
+  padding: 4px;
+  /* Avatar de 76 tem canto de 76/3 ≈ 25; o anel soma os 4 do respiro. */
+  border-radius: 29px;
+  background: var(--ouro-suave);
+  box-shadow: inset 0 0 0 2px var(--ouro), 0 10px 30px -12px rgba(224, 163, 58, 0.7);
+}
+.fim-vitoria-avatares--varios .fim-vitoria-avatar { border-radius: 23px; }
+.fim-vitoria--minha .fim-vitoria-avatar {
+  animation: fim-avatar-entra 520ms var(--curva) both;
+}
+
+/* Sem vencedor: o ícone do motivo num medalhão neutro. Dourado aqui diria
+   que alguém ganhou. */
+.fim-vitoria-medalhao {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--superficie-2);
+  box-shadow: inset 0 0 0 1px var(--linha);
+  color: var(--texto-medio);
+}
+
+.fim-vitoria-texto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
+  max-width: 100%;
+}
+.fim-vitoria-nome {
+  font-size: var(--t-grande);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  /* Dois apelidos de 16 caracteres numa vitória dividida não cabem numa linha
+     de 320 px; quebram onde der, nunca para fora do cartão. */
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.fim-vitoria--minha .fim-vitoria-nome { color: var(--ouro-claro); }
+.fim-vitoria--neutra .fim-vitoria-nome { color: var(--texto-medio); }
+.fim-vitoria-motivo {
+  max-width: 34ch;
+  color: var(--texto-medio);
+  font-size: var(--t-corpo);
+}
+
+/* O confete: toca uma vez e some. As peças saem do centro do palco. */
+.fim-confete {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.fim-confete > i {
+  position: absolute;
+  left: -3px;
+  top: -5px;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: fim-confete 1200ms cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+@keyframes fim-confete {
+  0%   { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.4); }
+  12%  { opacity: 1; }
+  45%  { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--giro) * 0.6)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.2), calc(var(--y) + 110px)) rotate(var(--giro)) scale(0.9); }
+}
+@keyframes fim-avatar-entra {
+  from { transform: scale(0.82); box-shadow: inset 0 0 0 2px var(--ouro), 0 0 0 0 rgba(224, 163, 58, 0.6); }
+  60%  { transform: scale(1.04); box-shadow: inset 0 0 0 2px var(--ouro), 0 0 0 14px rgba(224, 163, 58, 0); }
+  to   { transform: none; }
+}
+/* Sem movimento, a festa nem começa: o cartão dourado já diz tudo parado. */
+@media (prefers-reduced-motion: reduce) {
+  .fim-confete { display: none; }
+  .fim-vitoria--minha .fim-vitoria-avatar { animation-name: none; }
+}
+
+/* ---------------------------------------------------------------------------
+ * Desempenho: um cartão por jogador.
+ *
+ * Grade de quatro colunas — lugar, cara, nome, nota — e os três números de
+ * conferência numa faixa de baixo, de ponta a ponta. A nota tem coluna própria
+ * e à direita para todas as notas da mesa caírem na mesma vertical: o olho
+ * desce por ela comparando, sem ler nome nenhum.
+ * ------------------------------------------------------------------------- */
+.fim-lista {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+}
+.fim-jogador {
+  display: grid;
+  grid-template-columns: 28px auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: var(--e-2);
+  padding: var(--e-3);
+  border-radius: var(--r-md);
+}
+/* Quem venceu e quem é você: BORDA, nunca fundo (ver o comentário no `.tsx`).
+   A barra roxa à esquerda é sombra por dentro, e sombra não conta como fundo
+   para a medida de contraste. */
+.fim-jogador--venceu { border-color: var(--ouro-borda); }
+.fim-jogador--eu {
+  border-color: var(--acento-borda);
+  box-shadow: inset 3px 0 0 var(--acento);
+}
+.fim-jogador--eu.fim-jogador--venceu {
+  border-color: var(--ouro);
+  box-shadow: inset 3px 0 0 var(--ouro);
+}
+
+.fim-posicao {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  justify-self: center;
+  border-radius: 50%;
+  background: var(--vidro-2);
+  color: var(--texto-medio);
+  font-size: var(--t-pequeno);
+  font-weight: 700;
+}
+.fim-medalha { display: block; justify-self: center; }
+
+.fim-jogador-quem { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fim-jogador-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--e-2);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.fim-jogador-nome > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.fim-jogador-estado {
+  display: flex;
+  /* Em 320 px "2 de vida · venceu" quebra; o ícone fica na primeira linha. */
+  align-items: flex-start;
+  gap: var(--e-1);
+  color: var(--texto-fraco);
+  font-size: var(--t-pequeno);
+}
+.fim-jogador-estado > .icone { color: var(--texto-apagado); margin-top: 3px; }
+.fim-jogador-estado > .fim-jogador-vida { color: var(--vidas); }
+
+.fim-jogador-nota {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+  gap: 4px;
+}
+.fim-nota-numero { font-size: var(--t-titulo); font-weight: 700; letter-spacing: -0.02em; }
+/* Em caixa baixa e sem espaçamento: "EXCELENTE" espaçado roubava 20 px da
+   coluna do nome, que é a que mais precisa deles. */
+.fim-nota-faixa { font-size: var(--t-micro); font-weight: 600; }
+
+/* A faixa de conferência: três colunas iguais, de ponta a ponta, separadas
+   por um fio. Colunas, e não uma linha corrida: assim "em cheio" de um jogador
+   cai exatamente embaixo do "em cheio" do outro, e a comparação desce reta.
+   Em linha corrida, a 320 px o terceiro número quebrava para baixo. */
+.fim-jogador-numeros {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e-2);
+  padding-top: var(--e-2);
+  border-top: 1px solid var(--linha-suave);
+}
+/* `dt` vem antes no DOM (o HTML exige); na tela o número fica por cima. */
+.fim-jogador-numeros > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  line-height: 1.3;
+  min-width: 0;
+}
+.fim-jogador-numeros dt { color: var(--texto-fraco); font-size: var(--t-micro); }
+.fim-jogador-numeros dd { color: var(--texto); font-size: var(--t-pequeno); font-weight: 600; }
+.fim-jogador-numeros dd.fim-numero--apagado { color: var(--texto-apagado); font-weight: 500; }
+.fim-jogador-numeros dd.fim-numero--tombo { color: var(--vidas); }
+
+/* Partida encerrada antes da primeira rodada fechar: ninguém tem número, a
+   lista sai vazia e o cartão seria uma moldura com um título dentro. */
+.fim-desempenho:has(.fim-lista:empty) { display: none; }
+.fim-desempenho > .entre { flex-wrap: wrap; }
+.fim-legenda { margin-left: auto; }
+
+/* Em 320 px cada pixel de moldura sai da coluna do nome. */
+@media (max-width: 359px) {
+  .fim-desempenho { padding: var(--e-3); }
+  .fim-jogador { padding: 10px; column-gap: var(--e-2); }
+}
+
+/* ---------------------------------------------------------------------------
+ * Quem saiu, e quando: linha do tempo.
+ * ------------------------------------------------------------------------- */
+.fim-trilho { list-style: none; display: flex; flex-direction: column; }
+.fim-marco {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  column-gap: var(--e-3);
+  row-gap: 2px;
+  padding-bottom: var(--e-4);
+}
+.fim-marco:last-child { padding-bottom: 0; }
+/* O trilho: um fio do centro de um nó até o próximo. */
+.fim-marco:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 28px;
+  bottom: 2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--linha);
+}
+.fim-marco-no {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--perigo-suave);
+  box-shadow: inset 0 0 0 1px var(--perigo-borda);
+  color: var(--vidas);
+}
+.fim-marco--abandono .fim-marco-no {
+  background: var(--superficie-2);
+  box-shadow: inset 0 0 0 1px var(--linha);
+  color: var(--texto-fraco);
+}
+.fim-marco-rodada {
+  align-self: center;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  color: var(--texto-apagado);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.fim-marco-quem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-3);
+  font-size: var(--t-pequeno);
+}
+.fim-marco-pessoa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.fim-marco-pessoa b { font-weight: 600; overflow-wrap: anywhere; }
+.fim-marco-nota { color: var(--texto-fraco); }
+
+/* ---------------------------------------------------------------------------
+ * Ações.
+ * ------------------------------------------------------------------------- */
+.fim-acoes { gap: var(--e-2); margin-top: var(--e-2); }
+.fim-acoes > button {
+  width: 100%;
+  /* Os rótulos são longos ("Voltar ao lobby e arrumar a mesa"): menos
+     moldura dos lados para caberem numa linha em 320 px. */
+  padding-inline: var(--e-3);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.fim-espera { align-items: center; }
+
+/* ===========================================================================
+ * O menu ☰.
+ * ======================================================================== */
+
+.menu-abas { width: 100%; }
+.menu-abas > button { font-size: 14px; }
+
+.menu-acoes { display: flex; flex-direction: column; gap: var(--e-2); margin-top: var(--e-2); }
+
+/* O alternador do som: ícone, o estado em palavras e uma chavinha que repete
+   o estado para o olho. A chave sai do `aria-pressed`, como no `.segmentado`. */
+.menu-som {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  text-align: left;
+  font-weight: 500;
+}
+.menu-som > .icone { color: var(--texto-fraco); }
+.menu-som[aria-pressed='true'] > .icone { color: var(--acento-claro); }
+.menu-som-texto { flex: 1; min-width: 0; }
+.menu-chave {
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 22px;
+  border-radius: var(--r-pilula);
+  background: var(--poco);
+  box-shadow: inset 0 0 0 1px var(--linha);
+  transition: background-color var(--rapido) ease, box-shadow var(--rapido) ease;
+}
+.menu-chave::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--texto-apagado);
+  transition: transform var(--medio) var(--curva), background-color var(--rapido) ease;
+}
+.menu-som[aria-pressed='true'] .menu-chave {
+  background: var(--acento);
+  box-shadow: none;
+}
+.menu-som[aria-pressed='true'] .menu-chave::after {
+  background: var(--tinta);
+  transform: translateX(14px);
+}
+
+/* As saídas: abaixo de um fio, sem contorno, e sair em vermelho com ícone —
+   raras, destrutivas, e longe do polegar que procura "voltar". */
+.menu-raras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+  margin-top: var(--e-2);
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--linha);
+}
+.menu-raras > button { width: 100%; }
+/* `--vidas` sobre `--fundo` dá 5,5:1. No painel do monitor o fundo também é
+   `--fundo`. */
+button.sutil.menu-sair { color: var(--vidas); }
+@media (hover: hover) {
+  button.sutil.menu-sair:hover:not(:disabled) { background: var(--perigo-suave); color: var(--vidas); }
+}
+
+/* A confirmação de saída: cartão de perigo, o aviso em cima e as duas
+   respostas lado a lado — o "Ficar" com o mesmo tamanho do sair, para recuar
+   custar o mesmo toque que seguir. O fundo é a superfície, chapada: o texto
+   é medido contra ela; o vermelho fica na borda, no halo e no ícone. */
+.menu-confirma {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+  border-color: var(--perigo-borda);
+  box-shadow: var(--sombra-2), 0 0 0 3px var(--perigo-suave);
+  animation: folha-sobe var(--medio) var(--curva);
+}
+.menu-confirma-aviso { display: flex; gap: var(--e-3); align-items: flex-start; }
+.menu-confirma-aviso > p { color: var(--texto); font-size: var(--t-corpo); line-height: 1.45; padding-top: 2px; }
+.menu-confirma-icone {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--perigo-suave);
+  box-shadow: inset 0 0 0 1px var(--perigo-borda);
+  color: var(--vidas);
+}
+.menu-confirma-botoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e-2);
+}
+
+/* ===========================================================================
+ * O log da partida.
+ * ======================================================================== */
+
+.log { gap: var(--e-3); }
+
+.log-rodada { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-3) var(--respiro) var(--respiro); }
+.log-cabeca { align-items: center; min-height: 24px; }
+/* A rodada em curso: borda roxa (`.cartao--destaque`) e o rótulo na mesma
+   cor. `--acento-claro` sobre `--superficie` passa de 7:1. */
+.log-rodada--agora .rotulo { color: var(--acento-claro); }
+/* As rodadas fechadas ficam um degrau abaixo: sem sombra, o fundo é o mesmo. */
+.log-rodada:not(.log-rodada--agora) { box-shadow: none; }
+/* Uma partida de 8 tem dezenas de rodadas, e cada uma, oito linhas. O
+   navegador só desenha as que estão à vista; o resto continua no DOM e na
+   árvore de acessibilidade, só não é pintado. */
+.log-rodada:not(.log-rodada--agora) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+.log-rodada--abortada { border-style: dashed; }
+
+.log-linha { font-size: var(--t-pequeno); line-height: 1.6; color: var(--texto-medio); }
+.log-linha > b { color: var(--texto); font-weight: 600; }
+.log-desfecho { color: var(--texto-medio); }
+.log-desfecho--empate { font-style: italic; }
+
+/* O placar da rodada: nome | conta | resultado, em três colunas comuns a
+   todas as linhas (`display: contents` desmancha a linha na grade de cima). */
+.log-placar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  /* Sem vão entre colunas: o fio de cada linha atravessa a grade inteira, e o
+     respiro vem do recuo da coluna do meio. */
+  font-size: var(--t-pequeno);
+}
+.log-placar-linha { display: contents; }
+.log-placar-linha > * {
+  padding-block: 5px;
+  border-top: 1px solid var(--linha-suave);
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+}
+.log-placar-linha:first-child > * { border-top: 0; }
+.log-placar-linha > .log-placar-nome {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 20px;
+  color: var(--texto);
+}
+.log-placar-conta { color: var(--texto-fraco); white-space: nowrap; padding-inline: var(--e-3) var(--e-2); }
+.log-placar-perda,
+.log-placar-acerto { justify-content: flex-end; gap: 3px; font-weight: 700; }
+/* `--vidas` sobre `--superficie` dá 4,9:1; `--sucesso`, 7,1. */
+.log-placar-perda { color: var(--vidas); }
+.log-placar-acerto { color: var(--sucesso); }
+
+.log-queda { align-items: center; }
+.log-queda > svg { color: var(--vidas); margin-top: 0; }
+
+.log-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-8) var(--e-4);
+  text-align: center;
+}
+.log-vazio-icone {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--linha);
+  color: var(--texto-fraco);
+}
+.log-vazio > p { max-width: 30ch; }
+
+/* ===========================================================================
+ * Perfil público.
+ * ======================================================================== */
+
+/* O cabeçalho: avatar grande, apelido e o selo da faixa. A luz azul do feltro
+   mora no pseudo-elemento; o fundo declarado continua chapado (CA-140). */
+.perfilpub-cabeca {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  padding: var(--e-5);
+  box-shadow: var(--sombra-2);
+}
+.perfilpub-cabeca::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(23, 57, 90, 0.55), transparent 65%);
+}
+.perfilpub-avatar {
+  display: block;
+  flex: 0 0 auto;
+  padding: 3px;
+  border-radius: 25px;
+  box-shadow: inset 0 0 0 1px var(--linha), 0 10px 24px -12px rgba(0, 0, 0, 0.8);
+  background: var(--poco);
+}
+.perfilpub-quem { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.perfilpub-apelido {
+  font-size: var(--t-titulo);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.perfilpub-slug { overflow-wrap: anywhere; }
+.perfilpub-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: var(--e-2);
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--r-pilula);
+  color: var(--faixa);
+  background: color-mix(in srgb, var(--faixa) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--faixa) 50%, transparent);
+  font-size: var(--t-pequeno);
+  font-weight: 600;
+}
+
+/* Os números: blocos lado a lado, valor grande e rótulo embaixo. */
+.perfilpub-blocos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e-2);
+}
+.perfilpub-blocos--elo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.perfilpub-numero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--e-3) var(--e-1);
+  border-radius: var(--r-md);
+  /* `--poco`, chapado: as cores de nota e de faixa são medidas contra ele. */
+  background: var(--poco);
+  border: 1px solid var(--linha);
+  text-align: center;
+}
+.perfilpub-blocos--elo > .perfilpub-numero:first-child { border-color: color-mix(in srgb, var(--faixa) 55%, transparent); }
+.perfilpub-numero-valor {
+  font-size: var(--t-titulo);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* Em quatro colunas no celular, "Diamante" quebrava no meio da palavra e
+   "RANQUEADAS" vazava do bloco: lá o elo vira 2 × 2. No painel do monitor
+   (480 px úteis) as quatro cabem numa fila. */
+@media (max-width: 719px) {
+  .perfilpub-blocos--elo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* O histórico. */
+.perfilpub-historico { display: flex; flex-direction: column; gap: var(--e-2); }
+.perfilpub-dia { display: flex; flex-direction: column; gap: 6px; }
+.perfilpub-dia-rotulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin-top: var(--e-2);
+  color: var(--texto-apagado);
+  font-size: var(--t-micro);
+  font-weight: 600;
+}
+.perfilpub-dia-fio { flex: 1; height: 1px; background: var(--linha); }
+
+.perfilpub-partida {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: 56px;
+  padding: var(--e-2) var(--e-3);
+  border-radius: var(--r-md);
+  background: var(--poco);
+  border: 1px solid var(--linha-suave);
+}
+.perfilpub-partida--venceu { border-color: var(--ouro-borda); }
+.perfilpub-lugar {
+  display: grid;
+  place-items: center;
+  color: var(--texto-fraco);
+  font-size: var(--t-pequeno);
+  font-weight: 700;
+}
+.perfilpub-partida-meio { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.perfilpub-partida-mesa { color: var(--texto); font-size: var(--t-pequeno); font-weight: 500; }
+.perfilpub-partida-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--e-3);
+  color: var(--texto-fraco);
+  font-size: var(--t-pequeno);
+}
+.perfilpub-acertos { display: inline-flex; align-items: center; gap: 4px; }
+.perfilpub-acertos > .icone { color: var(--texto-apagado); }
+/* Delta de elo: sinal, cor E a pílula — e o "⚑" de quem abandonou.
+   `--nota-alta` e `--vidas` sobre `--poco`: 7,6 e 5,3:1. */
+.perfilpub-delta {
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--sucesso-suave);
+  color: var(--nota-alta);
+  font-weight: 600;
+}
+.perfilpub-delta--perda { background: var(--perigo-suave); color: var(--vidas); }
+.perfilpub-nota { font-size: var(--t-destaque); font-weight: 700; min-width: 2.2em; text-align: right; }
+.perfilpub-mais { width: 100%; margin-top: var(--e-1); }
+
+/* Vazio, carregando, erro. */
+.perfilpub-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-6) var(--e-5);
+  text-align: center;
+}
+.perfilpub-vazio > p { max-width: 32ch; }
+.perfilpub-vazio-icone {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--poco);
+  box-shadow: inset 0 0 0 1px var(--linha);
+  color: var(--texto-fraco);
+}
+.perfilpub-erro { align-items: center; }
+.perfilpub-erro > svg { color: var(--vidas); margin-top: 0; }
+
+.perfilpub-carregando { display: flex; flex-direction: column; gap: var(--e-3); text-align: center; }
+.perfilpub-esqueleto-avatar {
+  width: 70px;
+  height: 70px;
+  flex: 0 0 auto;
+  border-radius: 25px;
+  background: var(--superficie-2);
+}
+.perfilpub-esqueleto-linhas { flex: 1; display: flex; flex-direction: column; gap: var(--e-2); }
+.perfilpub-esqueleto-linhas > span { height: 14px; border-radius: var(--r-sm); background: var(--superficie-2); width: 70%; }
+.perfilpub-esqueleto-linhas > span + span { width: 40%; height: 10px; }
+.perfilpub-esqueleto { animation: perfilpub-pulsa 1.4s ease-in-out infinite; }
+@keyframes perfilpub-pulsa { 50% { opacity: 0.55; } }
+/* Parado, o esqueleto fica inteiro e opaco — e o "Carregando…" escrito
+   embaixo é o que diz que está carregando. */
+@media (prefers-reduced-motion: reduce) {
+  .perfilpub-esqueleto { animation-name: none; }
+}

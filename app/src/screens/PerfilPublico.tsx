@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { CORES } from '../desempenho';
 import { faixaDe } from '@fdp/rules';
 import { Avatar } from '../components/Avatar';
+import { Icone } from '../components/Icone';
+import { Posicao } from './Fim';
 import { Folha } from '../components/Folha';
 import { perfilPublico, type ContaPublica } from '../net/sessao';
 import { agruparPorDia, dataPorExtenso } from '../datas';
@@ -114,20 +116,50 @@ export function PerfilPublico({ slug, aoFechar, meu = false }: {
 
   return (
     <Folha rotulo={meu ? 'Meu perfil' : 'Perfil do jogador'} aoFechar={aoFechar}>
-      {erro && <p className="fraco" style={{ textAlign: 'center' }}>{erro}</p>}
-      {!dados && !erro && <p className="fraco" style={{ textAlign: 'center' }}>Carregando…</p>}
+      {erro && (
+        <p className="recado recado--perigo perfilpub-erro">
+          <Icone nome="alerta" tamanho={18} />
+          <span>{erro}</span>
+        </p>
+      )}
+      {!dados && !erro && (
+        <div className="perfilpub-carregando">
+          {/* O esqueleto do cabeçalho segura o lugar: quando os dados chegam,
+              o perfil aparece onde o olho já estava, sem a folha pular. */}
+          <div className="cartao perfilpub-cabeca perfilpub-esqueleto" aria-hidden>
+            <span className="perfilpub-esqueleto-avatar" />
+            <span className="perfilpub-esqueleto-linhas"><span /><span /></span>
+          </div>
+          <p className="fraco">Carregando…</p>
+        </div>
+      )}
 
       {dados && (
         <>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <Avatar avatar={dados.conta.avatar as AvatarProto} tamanho={48} />
-            <div className="pilha" style={{ gap: 2 }}>
-              <span style={{ fontSize: 20, fontWeight: 500 }}>{dados.conta.apelido}</span>
-              <span className="fraco" style={{ fontSize: 12 }}>/{dados.conta.slug}</span>
+          <header className="cartao perfilpub-cabeca">
+            <span className="perfilpub-avatar">
+              <Avatar avatar={dados.conta.avatar as AvatarProto} tamanho={64} />
+            </span>
+            <div className="perfilpub-quem">
+              <span className="perfilpub-apelido">{dados.conta.apelido}</span>
+              <span className="fraco perfilpub-slug">/{dados.conta.slug}</span>
+              {/* O selo repete a faixa que o cartão de elo escreve logo abaixo:
+                  é o que se vê primeiro, junto do nome. Por isso fica fora da
+                  árvore de acessibilidade — lido duas vezes, seria ruído. */}
+              {dados.elo && (
+                <span
+                  className="perfilpub-selo"
+                  style={{ '--faixa': CORES_DE_FAIXA[dados.elo.faixa] ?? 'var(--texto-medio)' } as React.CSSProperties}
+                  aria-hidden
+                >
+                  <Icone nome="estrela" tamanho={13} traco={2} />
+                  {dados.elo.faixa}
+                </span>
+              )}
             </div>
-          </div>
+          </header>
 
-          <div className="cartao" style={{ display: 'flex', gap: 4 }}>
+          <div className="perfilpub-blocos">
             <Numero rotulo="partidas" valor={String(dados.resumo.partidas)} />
             <Numero rotulo="vitórias" valor={String(dados.resumo.vitorias)} />
             {/* Média de nada não é zero: zero é uma nota ruim, ausência não é
@@ -149,7 +181,10 @@ export function PerfilPublico({ slug, aoFechar, meu = false }: {
               Sem classificação global e sem "você é o Nº tal": elo aqui
               responde "quanto eu jogo bem", não "quem é o melhor". */}
           {dados.elo && (
-            <div className="cartao" style={{ display: 'flex', gap: 4 }}>
+            <div
+              className="perfilpub-blocos perfilpub-blocos--elo"
+              style={{ '--faixa': CORES_DE_FAIXA[dados.elo.faixa] ?? 'var(--linha)' } as React.CSSProperties}
+            >
               <Numero rotulo="elo" valor={String(dados.elo.pontos)} cor={CORES_DE_FAIXA[dados.elo.faixa]} />
               <Numero rotulo="faixa" valor={dados.elo.faixa} cor={CORES_DE_FAIXA[dados.elo.faixa]} />
               <Numero rotulo="ranqueadas" valor={String(dados.elo.partidas)} />
@@ -158,18 +193,21 @@ export function PerfilPublico({ slug, aoFechar, meu = false }: {
           )}
 
           {dados.partidas.length === 0 ? (
-            <p className="fraco" style={{ textAlign: 'center', fontSize: 13 }}>
-              Nenhuma partida ainda. Só entram no histórico as que têm ao menos
-              uma pessoa com conta na mesa.
-            </p>
+            <div className="cartao perfilpub-vazio">
+              <span className="perfilpub-vazio-icone" aria-hidden><Icone nome="cartas" tamanho={24} /></span>
+              <p className="fraco">
+                Nenhuma partida ainda. Só entram no histórico as que têm ao menos
+                uma pessoa com conta na mesa.
+              </p>
+            </div>
           ) : (
-            <div className="cartao pilha" style={{ gap: 6 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <section className="cartao perfilpub-historico">
+              <div className="entre">
                 <span className="rotulo">últimas partidas</span>
                 {/* Quantas estão à vista de quantas existem. Sem isto, dez
                     linhas numa conta de quarenta partidas passam a impressão de
                     que o histórico só guarda dez. */}
-                <span className="fraco" style={{ fontSize: 11 }}>
+                <span className="fraco numero">
                   {dados.partidas.length} de {dados.resumo.partidas}
                 </span>
               </div>
@@ -187,7 +225,7 @@ export function PerfilPublico({ slug, aoFechar, meu = false }: {
                    mesmo nome. Hoje o servidor ordena por data e isso não
                    acontece — chave duplicada seria um defeito latente
                    esperando a primeira mudança de ordenação. */
-                <div key={`${dia.rotulo}-${String(d)}`} className="pilha" style={{ gap: 6 }}>
+                <div key={`${dia.rotulo}-${String(d)}`} className="perfilpub-dia">
                   {/* Separador, e não cabeçalho.
 
                       Com a mesma classe `.rotulo` de "últimas partidas", o dia
@@ -196,13 +234,9 @@ export function PerfilPublico({ slug, aoFechar, meu = false }: {
                       DENTRO da lista. O fio à direita resolve sem inventar
                       tipografia nova: é a forma que já se reconhece como
                       divisória, em qualquer aplicativo de conversa. */}
-                  <div style={{
-                    display: 'flex', alignItems: 'center', gap: 8, marginTop: 4,
-                  }}>
-                    <span style={{ fontSize: 11, color: 'var(--texto-apagado)' }}>
-                      {dia.rotulo}
-                    </span>
-                    <span aria-hidden style={{ flex: 1, height: 1, background: 'var(--linha)' }} />
+                  <div className="perfilpub-dia-rotulo">
+                    <span>{dia.rotulo}</span>
+                    <span aria-hidden className="perfilpub-dia-fio" />
                   </div>
                   {dia.itens.map((p, i) => (
                 <div
@@ -213,40 +247,44 @@ export function PerfilPublico({ slug, aoFechar, meu = false }: {
                      indistinguíveis (RNF-038). */
                   title={dataPorExtenso(p.quando)}
                   aria-label={`Partida de ${dataPorExtenso(p.quando)}`}
-                  style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 13 }}
+                  className={p.colocacao === 1 ? 'perfilpub-partida perfilpub-partida--venceu' : 'perfilpub-partida'}
                 >
-                  <span style={{ width: 26, color: 'var(--texto-apagado)', fontSize: 11 }}>
-                    {p.colocacao === null ? '—' : `${p.colocacao}º`}
+                  {/* O pódio com a mesma medalha da tela de fim: um desenho só
+                      para "2º lugar" no produto inteiro. Do 4º para baixo, o
+                      número com o ordinal, como sempre foi. */}
+                  <span className="perfilpub-lugar">
+                    {p.colocacao !== null && p.colocacao <= 3
+                      ? <Posicao lugar={p.colocacao} />
+                      : <span className="numero">{p.colocacao === null ? '—' : `${p.colocacao}º`}</span>}
                   </span>
-                  <span style={{ flex: 1, color: 'var(--texto-medio)' }}>
-                    {p.jogadores} na mesa · {p.rodadas} rodadas
-                  </span>
-                  <span style={{
-                    fontVariantNumeric: 'tabular-nums', color: 'var(--texto-apagado)', fontSize: 12,
-                  }}>
-                    {p.acertos}/{p.jogadas}
-                  </span>
-                  {/* O delta de elo, só nas ranqueadas. O sinal é explícito
-                      no positivo: "+12" e "12" leem diferente numa coluna em
-                      que a metade dos números é negativa. */}
-                  {p.ranqueada && p.eloDelta !== null && (
-                    <span
-                      title={p.abandonou ? 'você saiu no meio desta' : undefined}
-                      style={{
-                        width: 40, textAlign: 'right', fontSize: 11,
-                        fontVariantNumeric: 'tabular-nums',
-                        color: p.eloDelta >= 0 ? 'var(--nota-alta)' : 'var(--vidas)',
-                      }}
-                    >
-                      {p.eloDelta >= 0 ? '+' : ''}{p.eloDelta}
-                      {p.abandonou && ' ⚑'}
+                  <span className="perfilpub-partida-meio">
+                    <span className="perfilpub-partida-mesa">
+                      {p.jogadores} na mesa · {p.rodadas} rodadas
                     </span>
-                  )}
-                  <span style={{
-                    width: 34, textAlign: 'right', fontWeight: 600,
-                    fontVariantNumeric: 'tabular-nums',
-                    color: p.nota === null ? 'var(--texto-apagado)' : CORES[faixaDe(p.nota)].cor,
-                  }}>
+                    <span className="perfilpub-partida-extra">
+                      <span className="perfilpub-acertos numero">
+                        <Icone nome="alvo" tamanho={13} traco={2} />
+                        {p.acertos}/{p.jogadas}
+                        <span className="sr-only"> em cheio</span>
+                      </span>
+                      {/* O delta de elo, só nas ranqueadas. O sinal é explícito
+                          no positivo: "+12" e "12" leem diferente numa coluna em
+                          que a metade dos números é negativa. */}
+                      {p.ranqueada && p.eloDelta !== null && (
+                        <span
+                          title={p.abandonou ? 'você saiu no meio desta' : undefined}
+                          className={p.eloDelta >= 0 ? 'perfilpub-delta numero' : 'perfilpub-delta perfilpub-delta--perda numero'}
+                        >
+                          {p.eloDelta >= 0 ? '+' : ''}{p.eloDelta}
+                          {p.abandonou && ' ⚑'}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <span
+                    className="perfilpub-nota numero"
+                    style={{ color: p.nota === null ? 'var(--texto-apagado)' : CORES[faixaDe(p.nota)].cor }}
+                  >
                     {p.nota === null ? '—' : p.nota.toFixed(1)}
                   </span>
                 </div>
@@ -256,15 +294,15 @@ export function PerfilPublico({ slug, aoFechar, meu = false }: {
 
               {dados.pagina.temMais && (
                 <button
-                  className="fantasma"
+                  className="fantasma com-icone perfilpub-mais"
                   onClick={verMais}
                   disabled={buscandoMais}
-                  style={{ marginTop: 4 }}
                 >
+                  <Icone nome="baixo" />
                   {buscandoMais ? 'Buscando…' : 'Ver mais partidas'}
                 </button>
               )}
-            </div>
+            </section>
           )}
         </>
       )}
@@ -290,14 +328,11 @@ const CORES_DE_FAIXA: Record<string, string | undefined> = {
 
 function Numero({ rotulo, valor, cor }: { rotulo: string; valor: string; cor?: string | undefined }) {
   return (
-    <div className="pilha" style={{ flex: 1, gap: 2, alignItems: 'center' }}>
-      <span style={{
-        fontSize: 22, fontWeight: 500, fontVariantNumeric: 'tabular-nums',
-        color: cor ?? 'var(--texto)',
-      }}>
+    <div className="perfilpub-numero">
+      <span className="perfilpub-numero-valor numero" style={cor ? { color: cor } : undefined}>
         {valor}
       </span>
-      <span className="rotulo" style={{ fontSize: 10 }}>{rotulo}</span>
+      <span className="rotulo">{rotulo}</span>
     </div>
   );
 }
