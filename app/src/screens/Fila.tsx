@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Avatar, ModoDeFila } from '@fdp/protocol';
 import { entrarNaFila, type EstadoDaFila, type NaFila, type Pareamento } from '../net/fila';
 import { Folha } from '../components/Folha';
+import { Icone } from '../components/Icone';
 
 /** O que a fila precisa saber de quem entra. Sem conta, vem daqui. */
 export interface IdentidadeNaFila {
@@ -10,6 +11,7 @@ export interface IdentidadeNaFila {
 }
 
 const MINIMO = 4;
+const MAXIMO = 8;
 
 /**
  * A tela de espera (plano 03 §5).
@@ -84,25 +86,47 @@ export function Fila({ modo, identidade, aoParear, aoFechar }: {
   const paraFormar = janela === null ? null : Math.max(0, Math.ceil((janela - agora) / 1000));
 
   return (
-    <Folha rotulo={ranqueada ? 'Fila ranqueada' : 'Fila'} aoFechar={aoFechar}>
+    <Folha
+      rotulo={ranqueada ? 'Fila ranqueada' : 'Fila'}
+      aoFechar={aoFechar}
+      cabecalho={
+        <div className="fila-topo">
+          {/* O emblema é o mesmo do botão que trouxe a pessoa até aqui: raio
+              para a fila aberta, troféu dourado para a ranqueada. Quem entrou
+              na errada percebe antes de a mesa formar. */}
+          <span className={ranqueada ? 'fila-emblema fila-emblema--ranqueada' : 'fila-emblema'}>
+            <Icone nome={ranqueada ? 'trofeu' : 'raio'} tamanho={18} />
+          </span>
+          <h2 className="fila-titulo">Procurando mesa</h2>
+          {ranqueada && <span className="etiqueta etiqueta--ouro">ranqueada</span>}
+        </div>
+      }
+    >
       {erro && (
-        <div className="cartao pilha" style={{ gap: 8 }}>
-          <p style={{ textAlign: 'center' }}>{erro}</p>
+        <div className="cartao fila-estado">
+          <span className="fila-estado-icone fila-estado-icone--alerta">
+            <Icone nome="alerta" tamanho={22} />
+          </span>
+          <p className="fila-estado-titulo">{erro}</p>
           <button className="fantasma" onClick={aoFechar}>Voltar</button>
         </div>
       )}
 
       {!erro && caiu && (
-        <div className="cartao pilha" style={{ gap: 8 }}>
-          <p style={{ textAlign: 'center' }}>Você saiu da fila.</p>
-          <p className="fraco" style={{ textAlign: 'center', fontSize: 12 }}>
+        <div className="cartao fila-estado">
+          <span className="fila-estado-icone">
+            <Icone nome="sair" tamanho={22} />
+          </span>
+          <p className="fila-estado-titulo">Você saiu da fila.</p>
+          <p className="fraco">
             {/* Dizer o motivo, e não só o fato. "Saiu da fila" sem explicação
                 lê como defeito — e o motivo é justamente o que faz a regra
                 parecer razoável em vez de arbitrária. */}
             A fila só conta com quem está de olho na tela: trocar de aplicativo
             ou perder a conexão devolve o lugar para quem está esperando.
           </p>
-          <button onClick={() => { setCaiu(false); location.reload(); }}>
+          <button className="com-icone" onClick={() => { setCaiu(false); location.reload(); }}>
+            <Icone nome="recarregar" tamanho={18} />
             Entrar na fila de novo
           </button>
         </div>
@@ -110,19 +134,20 @@ export function Fila({ modo, identidade, aoParear, aoFechar }: {
 
       {!erro && !caiu && (
         <>
-          <div className="cartao pilha" style={{ gap: 10, alignItems: 'center' }}>
-            <Pontinhos />
-            <span style={{ fontSize: 28, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+          <div className="cartao fila-espera">
+            <Assentos ocupados={naFila} />
+            <span className="fila-conta numero">
               {naFila} {naFila === 1 ? 'pessoa' : 'pessoas'}
             </span>
-            <span className="fraco" style={{ fontSize: 13, textAlign: 'center' }}>
+            <span className="fila-situacao">
               {paraFormar !== null
                 ? `Mesa fechando em ${paraFormar}s — ainda dá para chegar mais gente.`
                 : faltam > 0
                   ? `Faltam ${faltam} para a mesa existir.`
                   : 'Formando a mesa…'}
             </span>
-            <span className="fraco" style={{ fontSize: 11 }}>
+            <span className="fila-tempo numero">
+              <Pontinhos />
               esperando há {segundos < 60 ? `${segundos}s` : `${Math.floor(segundos / 60)}min`}
             </span>
           </div>
@@ -131,18 +156,25 @@ export function Fila({ modo, identidade, aoParear, aoFechar }: {
               Descobrir a punição depois de tê-la levado é o desenho que faz
               alguém abandonar o jogo, e não a partida. */}
           {ranqueada && (
-            <p className="fraco" style={{ fontSize: 12, textAlign: 'center' }}>
-              Sair no meio de uma ranqueada conta como último lugar, e ainda
-              custa 25 pontos a mais. Queda de internet não conta: dá tempo de
-              voltar antes de o assento virar bot.
-            </p>
+            <div className="recado recado--ouro">
+              <Icone nome="alerta" tamanho={16} />
+              <span>
+                Sair no meio de uma ranqueada conta como último lugar, e ainda
+                custa 25 pontos a mais. Queda de internet não conta: dá tempo de
+                voltar antes de o assento virar bot.
+              </span>
+            </div>
           )}
 
-          <p className="fraco" style={{ fontSize: 12, textAlign: 'center' }}>
-            A mesa começa direto, sem lobby — de 4 a 8 pessoas.
-          </p>
+          <div className="recado">
+            <Icone nome="cartas" tamanho={16} />
+            <span>A mesa começa direto, sem lobby — de 4 a 8 pessoas.</span>
+          </div>
 
-          <button className="fantasma" onClick={aoFechar}>Sair da fila</button>
+          <button className="fantasma com-icone fila-sair" onClick={aoFechar}>
+            <Icone nome="sair" tamanho={18} />
+            Sair da fila
+          </button>
         </>
       )}
     </Folha>
@@ -155,10 +187,39 @@ const RECUSAS: Record<string, string> = {
   JA_ESTA_NA_FILA: 'Você já está nesta fila.',
 };
 
+/**
+ * Os lugares da mesa que está se formando, um por pessoa na fila.
+ *
+ * O número ao lado diz quantos são; isto mostra o quanto FALTA, que é a
+ * pergunta de quem espera. Os quatro primeiros são a mesa mínima e os outros
+ * quatro, o que ainda cabe — menores, porque não seguram ninguém.
+ *
+ * Decoração: o texto logo abaixo diz a mesma coisa com palavras, e é ele que o
+ * leitor de tela lê.
+ */
+function Assentos({ ocupados }: { ocupados: number }) {
+  return (
+    <div className="fila-assentos" aria-hidden="true">
+      {Array.from({ length: MAXIMO }, (_, i) => {
+        const classes = [
+          'fila-assento',
+          i < ocupados ? 'fila-assento--ocupado' : '',
+          i >= MINIMO ? 'fila-assento--extra' : '',
+        ].filter(Boolean).join(' ');
+        return (
+          <span key={i} className={classes}>
+            {i < ocupados && <Icone nome="pessoa" tamanho={i >= MINIMO ? 12 : 18} />}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Três pontinhos que respiram. Só para a espera não parecer uma tela travada. */
 function Pontinhos() {
   return (
-    <div style={{ display: 'flex', gap: 6 }} aria-hidden="true">
+    <span className="fila-pontinhos" aria-hidden="true">
       {[0, 1, 2].map((i) => (
         <span
           key={i}
@@ -166,6 +227,6 @@ function Pontinhos() {
           style={{ animationDelay: `${i * 0.18}s` }}
         />
       ))}
-    </div>
+    </span>
   );
 }

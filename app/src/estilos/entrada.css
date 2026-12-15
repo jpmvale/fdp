@@ -647,10 +647,198 @@ button.perfil-emoji:disabled > .perfil-emoji-cara { opacity: 0.3; filter: graysc
   .perfil-acao::before { content: none; }
 }
 
-/* Os pontinhos da fila (plano 03 §5). Só sinal de vida — nada depende deles. */
+/* ---------------------------------------------------------------------------
+ * As regras (RF-015). É a cola, não a especificação: consulta-se no meio do
+ * jogo, com a mesa esperando. Cada bloco tem um ícone para ser achado de
+ * relance na segunda vez — na primeira, quem guia é o título.
+ * ------------------------------------------------------------------------- */
+.regras-bloco { display: flex; flex-direction: column; gap: var(--e-3); }
+.regras-bloco-topo { display: flex; align-items: center; gap: var(--e-3); }
+.regras-bloco-icone {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  background: var(--acento-suave);
+  color: var(--acento-claro);
+}
+.regras-bloco-titulo { font-size: var(--t-destaque); line-height: 1.25; }
+.regras-bloco-texto {
+  font-size: var(--t-corpo);
+  line-height: 1.6;
+  color: var(--texto-medio);
+  text-wrap: pretty;
+}
+.regras-bloco-texto b { color: var(--texto); font-weight: 600; }
+.regras-lista { margin: var(--e-2) 0 0 18px; display: grid; gap: var(--e-1); }
+
+/* A ordem das cartas. Treze casas: em 320 px sobram 240 de largura útil, e
+   por isso elas dividem a linha por igual em vez de ter largura fixa. */
+.regras-ordem {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--e-1) var(--e-2);
+  margin: var(--e-3) 0;
+  padding: var(--e-3);
+  border-radius: var(--r-md);
+  background: var(--poco);
+  box-shadow: inset 0 0 0 1px var(--linha);
+}
+.regras-ordem-ponta {
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+}
+.regras-ordem-cartas {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.regras-ordem-cartas > li {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 30px;
+  border-radius: 5px;
+  background: #f4f5f9;
+  color: #14161f;
+  font-size: var(--t-pequeno);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+/* No celular as pontas vão para cima das cartas, uma de cada lado: ao lado
+   delas, as treze casas ficariam com 12 px cada. */
+@media (max-width: 520px) {
+  .regras-ordem { grid-template-columns: 1fr 1fr; }
+  .regras-ordem-ponta:last-child { text-align: right; grid-column: 2; grid-row: 1; }
+  .regras-ordem-cartas { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* ---------------------------------------------------------------------------
+ * A fila (plano 03 §5).
+ *
+ * Uma tela cuja única função é fazer alguém esperar. O que ela precisa dizer,
+ * nesta ordem: quanta gente já tem, quanto falta, e que não travou.
+ * ------------------------------------------------------------------------- */
+.fila-topo { display: flex; align-items: center; gap: var(--e-3); min-width: 0; }
+.fila-titulo { font-size: var(--t-destaque); }
+.fila-emblema {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--acento-suave);
+  box-shadow: inset 0 0 0 1px var(--acento-borda);
+  color: var(--acento-claro);
+}
+.fila-emblema--ranqueada {
+  background: var(--ouro-suave);
+  box-shadow: inset 0 0 0 1px var(--ouro-borda);
+  color: var(--ouro);
+}
+
+.fila-espera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-8) var(--respiro) var(--e-6);
+  text-align: center;
+}
+.fila-conta {
+  margin-top: var(--e-3);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.fila-situacao { color: var(--texto-medio); font-size: var(--t-corpo); text-wrap: balance; }
+.fila-tempo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin-top: var(--e-3);
+  padding: 5px 12px;
+  border-radius: var(--r-pilula);
+  background: var(--poco);
+  box-shadow: inset 0 0 0 1px var(--linha);
+  color: var(--texto-fraco);
+  font-size: var(--t-pequeno);
+}
+.fila-pontinhos { display: inline-flex; gap: 4px; }
+
+/* Os lugares. Quatro grandes (a mesa mínima), um fio, quatro pequenos (o que
+   ainda cabe). A fileira inteira pede 300 px e em 320 de tela só há uns 250:
+   por isso cada lugar ENCOLHE por igual (`flex-shrink`), em vez de ter tamanho
+   fixo — medido, o tamanho fixo fazia a página rolar de lado (CA-144). */
+.fila-assentos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  /* O halo dos lugares ocupados tem 4 px e não entra na conta da largura. */
+  padding: 0 4px;
+}
+.fila-assento {
+  display: grid;
+  place-items: center;
+  flex: 0 1 40px;
+  min-width: 0;
+  aspect-ratio: 1;
+  border-radius: var(--r-pilula);
+  border: 1.5px dashed var(--linha);
+  color: var(--tinta);
+  transition: background var(--medio) var(--curva), border-color var(--medio) var(--curva);
+}
+.fila-assento--extra { flex-basis: 22px; }
+/* O fio entre a mesa mínima e o resto. */
+.fila-assento--extra:nth-child(5) { margin-left: 10px; }
+.fila-assento--ocupado {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--acento);
+  box-shadow: 0 0 0 4px var(--acento-suave);
+}
+.fila-assento--extra.fila-assento--ocupado { box-shadow: 0 0 0 3px var(--acento-suave); }
+
+/* Erro e "você saiu": o mesmo cartão centrado, com o ícone dizendo o tom. */
+.fila-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-8) var(--respiro) var(--respiro);
+  text-align: center;
+}
+.fila-estado > button { align-self: stretch; }
+.fila-estado-titulo { font-size: var(--t-destaque); font-weight: 600; text-wrap: balance; }
+.fila-estado-icone {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-pilula);
+  background: var(--vidro-2);
+  color: var(--texto-medio);
+}
+.fila-estado-icone--alerta { background: var(--perigo-suave); color: var(--vidas); }
+
+/* Os pontinhos. Só sinal de vida — nada depende deles. */
 .pontinho-da-fila {
-  width: 8px;
-  height: 8px;
+  width: 5px;
+  height: 5px;
   border-radius: 999px;
   background: var(--texto-apagado);
   animation: respirar-pontinho 1.2s ease-in-out infinite;
@@ -658,7 +846,7 @@ button.perfil-emoji:disabled > .perfil-emoji-cara { opacity: 0.3; filter: graysc
 
 @keyframes respirar-pontinho {
   0%, 100% { opacity: 0.25; transform: translateY(0); }
-  50% { opacity: 1; transform: translateY(-3px); }
+  50% { opacity: 1; transform: translateY(-2px); }
 }
 
 /* Sem movimento, os pontinhos ficam parados e legíveis — e NÃO congelados no
