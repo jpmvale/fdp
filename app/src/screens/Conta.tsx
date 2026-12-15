@@ -4,6 +4,7 @@ import { mensagemDeConta, SENHA_MINIMA } from '../net/erroDeConta';
 import { Folha } from '../components/Folha';
 import { CampoSenha } from '../components/CampoSenha';
 import { MARCA } from '../components/IconesSso';
+import { Icone } from '../components/Icone';
 
 /**
  * Entrar.
@@ -53,100 +54,102 @@ export function Conta({ emailInicial, recado, aoFechar, aoCriarConta, aoEntrar }
   }
 
   return (
-    <Folha rotulo="Entrar" aoFechar={aoFechar} cabecalho={<b style={{ fontSize: 15 }}>Entrar</b>}>
-      {recado && (
-        <p role="status" style={{
-          fontSize: 13, padding: '10px 12px', borderRadius: 'var(--r-md)',
-          background: 'rgba(63,185,138,0.14)', boxShadow: 'inset 0 0 0 1px rgba(63,185,138,0.5)',
-        }}>
-          {recado}
+    <Folha rotulo="Entrar" aoFechar={aoFechar} cabecalho={<h2 className="conta-titulo">Entrar</h2>}>
+      <div className="conta">
+        {recado && (
+          <p role="status" className="recado recado--sucesso">
+            <Icone nome="check" tamanho={18} className="conta-icone-sucesso" />
+            <span>{recado}</span>
+          </p>
+        )}
+
+        <p className="fraco">
+          Conta guarda seu apelido, seu avatar e o histórico das suas partidas.
+          Para jogar não precisa: o link entra direto.
         </p>
-      )}
 
-      <p className="fraco" style={{ fontSize: 13 }}>
-        Conta guarda seu apelido, seu avatar e o histórico das suas partidas.
-        Para jogar não precisa: o link entra direto.
-      </p>
+        {/* O SSO vem PRIMEIRO, e não por moda.
 
-      {/* O SSO vem PRIMEIRO, e não por moda.
-
-          Sem confirmação de e-mail não existe recuperação de senha (§8 do
-          plano 01): quem entra pelo Google nunca fica sem acesso, e quem
-          escolhe senha assume um risco que o cadastro avisa. Pôr o caminho
-          seguro na frente é a única recomendação que a ordem dos botões
-          consegue fazer. */}
-      {provedores.length > 0 && (
-        <div className="pilha" style={{ gap: 8 }}>
-          {provedores.map((p) => {
-            const marca = MARCA[p];
-            return (
-              <button
-                key={p}
-                className="fantasma"
-                onClick={() => irParaSso(p, location.pathname + location.search)}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}
-              >
-                {marca ? <marca.Icone /> : null}
-                Entrar com {marca?.nome ?? p}
-              </button>
-            );
-          })}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ flex: 1, height: 1, background: 'var(--linha)' }} />
-            <span className="fraco">ou com e-mail</span>
-            <span style={{ flex: 1, height: 1, background: 'var(--linha)' }} />
+            Sem confirmação de e-mail não existe recuperação de senha (§8 do
+            plano 01): quem entra pelo Google nunca fica sem acesso, e quem
+            escolhe senha assume um risco que o cadastro avisa. Pôr o caminho
+            seguro na frente é a única recomendação que a ordem dos botões
+            consegue fazer. */}
+        {provedores.length > 0 && (
+          <div className="conta-sso">
+            {provedores.map((p) => {
+              const marca = MARCA[p];
+              return (
+                <button
+                  key={p}
+                  className="fantasma com-icone conta-sso-botao"
+                  onClick={() => irParaSso(p, location.pathname + location.search)}
+                >
+                  {marca ? <marca.Icone /> : null}
+                  Entrar com {marca?.nome ?? p}
+                </button>
+              );
+            })}
+            <div className="divisor">ou com e-mail</div>
           </div>
-        </div>
-      )}
+        )}
 
-      <div className="pilha" style={{ gap: 10 }}>
-        <label className="pilha" style={{ gap: 4 }}>
-          <span className="rotulo">e-mail</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') void enviar(); }}
-            autoComplete="email"
-            inputMode="email"
+        <div className="conta-campos">
+          <label className="campo">
+            <span className="rotulo">e-mail</span>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void enviar(); }}
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+            />
+          </label>
+
+          <CampoSenha
+            rotulo="senha"
+            valor={senha}
+            aoMudar={setSenha}
+            autoComplete="current-password"
+            aoEnter={() => void enviar()}
           />
-        </label>
+        </div>
 
-        <CampoSenha
-          rotulo="senha"
-          valor={senha}
-          aoMudar={setSenha}
-          autoComplete="current-password"
-          aoEnter={() => void enviar()}
-        />
-      </div>
+        {erro && (
+          <p role="alert" className="recado recado--perigo">
+            <Icone nome="alerta" tamanho={18} className="conta-icone-perigo" />
+            <span>{erro}</span>
+          </p>
+        )}
 
-      {erro && <p role="alert" style={{ color: 'var(--vidas)', fontSize: 13 }}>{erro}</p>}
-
-      <button disabled={!podeEnviar || ocupado} onClick={() => void enviar()}>
-        {ocupado ? 'Um instante…' : 'Entrar'}
-      </button>
-
-      {/* Link, e não terceiro botão: cadastrar é a ação de quem NÃO é o público
-          desta tela, e competir em peso com "Entrar" atrapalharia os dois. */}
-      <p style={{ textAlign: 'center', fontSize: 13 }}>
-        <span className="fraco">Não tem conta? </span>
         <button
-          className="fantasma"
-          onClick={aoCriarConta}
-          style={{
-            background: 'transparent', boxShadow: 'none', padding: '0 4px',
-            minHeight: 'var(--toque)', color: 'var(--acento-claro)',
-            textDecoration: 'underline', width: 'auto', display: 'inline',
-          }}
+          className="grande com-icone"
+          disabled={!podeEnviar || ocupado}
+          aria-busy={ocupado || undefined}
+          onClick={() => void enviar()}
         >
-          Criar conta
+          {ocupado && <Icone nome="recarregar" tamanho={18} className="entrada-gira" />}
+          {ocupado ? 'Um instante…' : 'Entrar'}
         </button>
-      </p>
 
-      <p className="fraco" style={{ fontSize: 11, textAlign: 'center' }}>
-        A senha precisa de pelo menos {SENHA_MINIMA} caracteres.
-      </p>
+        <div className="conta-pe">
+          {/* Link, e não terceiro botão: cadastrar é a ação de quem NÃO é o público
+              desta tela, e competir em peso com "Entrar" atrapalharia os dois. */}
+          <p className="conta-troca">
+            <span className="fraco">Não tem conta? </span>
+            <button className="elo" onClick={aoCriarConta}>Criar conta</button>
+          </p>
+
+          <p className="conta-nota">
+            A senha precisa de pelo menos {SENHA_MINIMA} caracteres.
+          </p>
+        </div>
+      </div>
     </Folha>
   );
 }

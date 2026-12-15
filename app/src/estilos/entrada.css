@@ -3,6 +3,650 @@
  * Ver a nota no topo de `mesa.css` sobre a divisão dos arquivos.
  */
 
+/* ---------------------------------------------------------------------------
+ * O que as telas de entrada dividem.
+ * ------------------------------------------------------------------------- */
+
+/* O ícone de "enviando" dos botões com `aria-busy`. */
+.entrada-gira { animation: entrada-gira 1.1s linear infinite; transform-origin: center; }
+@keyframes entrada-gira { to { transform: rotate(360deg); } }
+
+/* `animation-name: none`, e não a regra global: ela só encurta a duração, e o
+   ícone congelaria num ângulo qualquer (a armadilha de `.vez-borda`, em
+   `mesa.css`). Parado e inteiro, ele continua sendo lido — e quem diz
+   "enviando" é o texto do botão. */
+@media (prefers-reduced-motion: reduce) {
+  .entrada-gira { animation-name: none; }
+}
+
+/* ---------------------------------------------------------------------------
+ * Home.
+ *
+ * A métrica é do link até jogando em menos de 45 s: a marca dá cara à porta,
+ * mas "Criar sala" tem de estar na primeira dobra de um 360×640 — e está, com
+ * as filas junto. Nada aqui é página de marketing.
+ * ------------------------------------------------------------------------- */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+  /* A coluna pousa no meio da altura quando sobra tela (monitor, celular
+     alto) e encosta no topo quando não sobra: margem `auto` num item de flex
+     nunca fica negativa, então em 320×568 nada é empurrado para fora. */
+  margin-block: auto;
+}
+
+.home-topo {
+  position: relative;
+  /* O halo (abaixo) usa `z-index: -1`; sem contexto próprio ele iria parar
+     atrás do fundo da página. */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-3) 0 var(--e-2);
+}
+
+/* O medalhão. No arquivo o aro dourado ocupa 87% do quadrado (do pixel 33 ao
+   478, de 512) e o resto é margem na cor de `--fundo`. Sobre a luz do halo
+   essa margem virava um anel preto em volta da marca: o recorte redondo a
+   tira, e a ampliação de 1,13 leva o aro até a beira da caixa (1,15 seria a
+   conta exata; a folga é para não comer a borda suavizada do aro). */
+.home-marca {
+  position: relative;
+  display: block;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.9);
+}
+.home-marca > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  /* `clip-path`, e não `overflow` no pai: o halo é um pseudo-elemento do pai
+     e precisa sair para fora dele. O recorte é medido ANTES da ampliação, e
+     por isso é 44,3% e não 50%: 44,3 × 1,13 = 50. */
+  clip-path: circle(44.3%);
+  transform: scale(1.13);
+}
+/* A luz dourada atrás do medalhão. Camada decorativa num pseudo-elemento, e
+   não `background` de quem tem texto: com gradiente no fundo o `axe-core`
+   deixa de medir o contraste (CA-140). O título embaixo continua sobre
+   `--fundo` declarado. */
+.home-marca::before {
+  content: '';
+  position: absolute;
+  inset: -64px -110px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(224, 163, 58, 0.26), rgba(224, 163, 58, 0.07) 58%, transparent);
+}
+
+.home-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+.home-titulo > h1 {
+  font-size: var(--t-grande);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+.home-lotacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: var(--r-pilula);
+  background: var(--vidro-2);
+  color: var(--texto-medio);
+  font-size: var(--t-pequeno);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.home-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+}
+.home-dica {
+  color: var(--texto-fraco);
+  font-size: var(--t-pequeno);
+  /* Sem isto a frase quebrava deixando "mora." sozinho na segunda linha. */
+  text-wrap: balance;
+}
+
+/* Lado a lado enquanto cabem, empilhados quando não (ver o comentário em
+   `Home.tsx`: `flex: 1` sozinho transbordava a 200% de zoom). */
+.home-filas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+/* `nowrap`: sem ele, em 320 px o botão preferia quebrar "Jogar agora" em duas
+   linhas a empilhar. Com ele o texto segura a largura mínima do item, e é o
+   `flex-wrap` que cede quando os dois não cabem (zoom de 200%). */
+.home-filas > button { flex: 1 1 132px; min-height: 48px; padding: 0 var(--e-3); white-space: nowrap; }
+/* O troféu é dourado porque a ranqueada é onde mora a medalha; o raio fica no
+   roxo da ação. A PALAVRA ao lado é quem diz qual fila é qual. */
+.home-fila-raio { color: var(--acento-claro); }
+.home-fila-trofeu { color: var(--ouro); }
+
+/* O código da sala: cinco casas desenhadas e um campo de verdade por cima. */
+.home-codigo { position: relative; }
+.home-casas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--e-2);
+}
+.home-casa {
+  position: relative;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--poco);
+  border: 1px solid var(--linha);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: border-color var(--rapido) ease, box-shadow var(--rapido) ease, background-color var(--rapido) ease;
+}
+/* Preenchida: outra superfície e borda mais clara, além da letra — a casa
+   cheia se distingue da vazia mesmo antes de se ler o que há nela. */
+.home-casa--cheia {
+  background: var(--superficie-2);
+  border-color: #3a4458;
+}
+/* O campo é invisível, então o foco dele também seria: o anel aparece na casa
+   onde a próxima letra cai. É o mesmo desenho do foco de `input` na base
+   (borda `--acento-claro` + halo), para o campo não parecer de outra família. */
+.home-codigo:focus-within .home-casa--vez {
+  border-color: var(--acento-claro);
+  box-shadow: 0 0 0 3px rgba(145, 132, 217, 0.32);
+}
+/* O cursor: um traço parado na casa vazia da vez. Parado de propósito — um
+   cursor piscando seria mais uma animação `infinite` para desligar no modo de
+   movimento reduzido, e o anel já diz onde se está. */
+.home-codigo:focus-within .home-casa--vez:not(.home-casa--cheia)::after {
+  content: '';
+  width: 2px;
+  height: 24px;
+  border-radius: 1px;
+  background: var(--acento-claro);
+}
+.home-codigo-campo {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: text;
+}
+
+/* Conta e regras: linhas de lista num quadro só, sem contorno próprio. É o
+   que raramente se toca nesta tela, e por isso não disputa com as portas. */
+.home-rodape {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--e-2);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--linha);
+  overflow: hidden;
+}
+.home-rodape > * + * { border-top: 1px solid var(--linha); }
+
+button.home-item {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--e-3) 0 var(--e-4);
+  border-radius: 0;
+  text-align: left;
+}
+.home-item > span { flex: 1; min-width: 0; }
+.home-item-seta { color: var(--texto-apagado); }
+/* O anel de foco por dentro: o quadro recorta (`overflow: hidden`) o que
+   passa da borda, e um anel para fora sumiria nos cantos. */
+.home-rodape button:focus-visible { outline-offset: -3px; }
+
+.home-conta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  padding: var(--e-2) var(--e-2) var(--e-3) var(--e-4);
+}
+.home-conta-quem {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-width: 0;
+}
+.home-monograma {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--superficie-2);
+  box-shadow: inset 0 0 0 1px #3a4458;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1;
+}
+/* Duas linhas — "entrando como" em cima, o apelido embaixo — para o apelido
+   ter a largura toda: numa linha só, em 320 px sobravam duas letras dele antes
+   das reticências. Com 16 caracteres ele ainda corta em vez de empurrar o
+   "sair" para fora (RF-020). */
+.home-conta-nome {
+  flex: 1;
+  min-width: 0;
+  color: var(--texto-fraco);
+  font-size: var(--t-pequeno);
+  line-height: 1.3;
+}
+.home-conta-nome > b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto);
+  font-size: var(--t-corpo);
+  font-weight: 600;
+}
+.home-conta-quem > button { flex: 0 0 auto; padding: 0 var(--e-3); }
+/* Os dois têm os 44 px da base (eram 36, abaixo de RF-021). */
+.home-conta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  padding-right: var(--e-2);
+}
+.home-conta-acoes > button { flex: 1 1 120px; padding: 0 var(--e-3); white-space: nowrap; }
+
+/* No monitor a coluna continua com 460 px (a decisão está em `.casca`), e a
+   marca cresce um pouco: é o que ocupa a altura que sobra sem esticar botão. */
+@media (min-width: 900px) and (min-height: 800px) {
+  .home-topo { gap: var(--e-4); padding-bottom: var(--e-4); }
+  .home-marca { width: 136px; height: 136px; }
+}
+
+/* Celular deitado e janela baixa: a marca vai para o lado do nome, pequena,
+   e devolve a altura para "Criar sala" continuar na primeira dobra. */
+@media (max-height: 560px) {
+  .home { gap: var(--e-3); }
+  .home-topo { flex-direction: row; justify-content: center; padding: 0; }
+  .home-marca { width: 56px; height: 56px; }
+  .home-marca::before { inset: -28px -48px; }
+}
+
+/* ---------------------------------------------------------------------------
+ * Campos de formulário (perfil e conta).
+ * ------------------------------------------------------------------------- */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* A linha debaixo do campo: contagem, requisito, erro. O tom vem SEMPRE com
+   um ícone na marcação (RNF-031) — aqui só muda a cor. `--vidas` e
+   `--sucesso` passam de 4,5:1 sobre `--fundo` e sobre `--superficie`, que são
+   os dois fundos em que esta linha aparece. */
+.campo-ajuda {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--texto-fraco);
+  font-size: var(--t-pequeno);
+  line-height: 1.4;
+}
+.campo-ajuda > svg { margin-top: 1px; }
+.campo-ajuda--erro { color: var(--vidas); }
+.campo-ajuda--ok { color: var(--sucesso); }
+
+/* Ícones dos recados: a cor do tom, com o texto do recado em `--texto`. */
+.conta-icone-perigo { color: var(--vidas); }
+.conta-icone-sucesso { color: var(--sucesso); }
+
+/* O campo de senha com o olho dentro. O botão tem os 44 px do alvo de toque
+   (RF-021) e cabe nos 48 de altura do campo com 2 de folga; o `padding` da
+   direita impede a senha de passar por baixo dele. */
+.campo-senha { position: relative; }
+.campo-senha > input { padding-right: 52px; }
+button.campo-olho {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  border-radius: var(--r-sm);
+  color: var(--texto-fraco);
+}
+/* Senha à mostra: o olho acende. O rótulo do botão já diz o estado; isto é
+   para quem olha de relance não deixar a senha aberta sem perceber. */
+button.campo-olho[aria-pressed='true'] { color: var(--acento-claro); }
+
+/* O medidor de comprimento da senha nova: decoração (`aria-hidden`) da conta
+   que a frase embaixo faz. Enche com `--cheio` (0 a 1), vindo da marcação. */
+.campo-medidor {
+  display: block;
+  height: 4px;
+  border-radius: var(--r-pilula);
+  background: var(--linha);
+  overflow: hidden;
+}
+.campo-medidor > span {
+  display: block;
+  height: 100%;
+  width: calc(var(--cheio, 0) * 100%);
+  border-radius: inherit;
+  background: var(--texto-apagado);
+  transition: width var(--medio) var(--curva), background-color var(--medio) ease;
+}
+.campo-medidor--ok > span { background: var(--sucesso); }
+
+/* ---------------------------------------------------------------------------
+ * Conta: entrar e criar. As duas dividem a casca (`Folha`) e este desenho.
+ * ------------------------------------------------------------------------- */
+.conta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+}
+.conta-titulo { font-size: var(--t-destaque); }
+.conta-campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.conta-sso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+}
+/* Um pouco mais alto que o `fantasma` comum: é o caminho recomendado desta
+   tela (ver o comentário em `Conta.tsx`), e a marca precisa de ar em volta. */
+button.conta-sso-botao { min-height: 48px; gap: var(--e-3); }
+.conta-sso > .divisor { margin-top: var(--e-2); }
+
+.conta-pe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.conta-troca > .fraco { font-size: var(--t-corpo); }
+.conta-nota { color: var(--texto-apagado); font-size: var(--t-pequeno); }
+
+/* ---------------------------------------------------------------------------
+ * Perfil.
+ *
+ * Aparece em dois lugares com a mesma marcação: solta na `.casca` (antes de
+ * entrar) e dentro de `<Folha semTopo>` (trocando de cara já na sala). Nada
+ * aqui depende de qual dos dois é o pai.
+ * ------------------------------------------------------------------------- */
+.perfil {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vao);
+}
+
+.perfil-topo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+.perfil-topo > div { min-width: 0; display: flex; flex-direction: column; }
+.perfil-titulo { font-size: var(--t-titulo); }
+
+/* O palco: um pedaço de feltro com o assento em cima. O fundo declarado é
+   chapado (`--feltro-escuro`), e a luz do centro é um pseudo-elemento — o
+   `axe-core` mede a legenda contra a cor declarada (CA-140), e `--texto-medio`
+   passa de 4,5:1 também sobre `--feltro-claro`, o ponto mais claro da luz. */
+.perfil-palco {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-5) var(--e-4) var(--e-4);
+  border-radius: var(--r-lg);
+  background: var(--feltro-escuro);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 0 40px rgba(0, 0, 0, 0.45);
+}
+.perfil-palco::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(120% 90% at 50% 0%, var(--feltro-claro), transparent 70%);
+}
+
+/* O mesmo desenho de `Assento` (`Feltro.tsx`), ampliado: lá o avatar tem 26 e
+   o nome 12; aqui, 34 e 15, porque é a única coisa no feltro. */
+.perfil-assento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  min-width: 176px;
+  max-width: 100%;
+  padding: 10px 14px 10px 10px;
+  border-radius: 14px;
+  background: rgba(8, 14, 23, 0.88);
+  box-shadow: inset 0 0 0 1px var(--linha), 0 10px 24px -12px rgba(0, 0, 0, 0.8);
+}
+.perfil-assento-quem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.perfil-assento-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.perfil-assento-nome--vazio { color: var(--texto-apagado); font-weight: 400; font-style: italic; }
+.perfil-assento-placar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  padding-left: 2px;
+  font-size: var(--t-pequeno);
+  line-height: 1;
+}
+.perfil-assento-vidas { display: inline-flex; gap: 3px; color: var(--vidas); }
+.perfil-assento-vidas > svg { fill: currentColor; }
+.perfil-assento-aposta { color: var(--texto-fraco); }
+.perfil-palco-legenda {
+  color: var(--texto-medio);
+  font-size: var(--t-pequeno);
+  text-align: center;
+}
+
+/* A ficha é um contêiner de consulta: as grades de cor e de emoji contam as
+   colunas pela largura DELA, e não pela da janela — a mesma ficha tem 262 px
+   num celular de 320 e 446 no painel do monitor. */
+.perfil-ficha {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+}
+.perfil-secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  min-width: 0;
+}
+.perfil-secao + .perfil-secao {
+  padding-top: var(--e-4);
+  border-top: 1px solid var(--linha);
+}
+
+/* Cores e emojis em grade de colunas CONTADAS, e não `auto-fill`: são 8 cores
+   e 24 emojis, e só 4, 6 e 8 colunas fecham a última linha — com `auto-fill`
+   um celular de 360 dava 5 colunas e uma linha final com 4 células e um
+   buraco. As larguras de troca são a conta de N células de 44 px (RF-021)
+   mais os vãos de 6. */
+.perfil-cores,
+.perfil-emojis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+@container (min-width: 294px) {
+  .perfil-emojis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@container (min-width: 394px) {
+  .perfil-cores,
+  .perfil-emojis { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+/* Amostra de cor: a cor inteira, do tamanho de um dedo. `--cor` vem da
+   marcação (é o `--avatar-*` daquela amostra). O `box-shadow` próprio tira o
+   brilho roxo que todo `<button>` cru herda da base. */
+button.perfil-cor {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--cor);
+  color: var(--tinta);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(18, 16, 29, 0.16);
+}
+@media (hover: hover) {
+  button.perfil-cor:hover:not(:disabled) { background: var(--cor); filter: brightness(1.08); }
+}
+/* Escolhida: anel destacado da amostra (um fio da cor do cartão entre os
+   dois) E o ✓ da marcação. O anel é `--texto`, não a própria cor: um anel
+   âmbar em volta do âmbar não se distinguiria da amostra vizinha. */
+button.perfil-cor[aria-checked='true'] {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 0 0 2px var(--superficie),
+    0 0 0 4px var(--texto);
+}
+/* Já é de alguém: a cor continua lá (para se saber QUAL está tomada), apagada
+   e com o ✕ da marcação por cima. */
+button.perfil-cor:disabled {
+  background: var(--cor);
+  color: var(--tinta);
+  opacity: 0.32;
+  box-shadow: none;
+}
+
+button.perfil-emoji {
+  position: relative;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--poco);
+  color: var(--texto);
+  box-shadow: inset 0 0 0 1px var(--linha);
+}
+.perfil-emoji-cara { font-size: 24px; line-height: 1; }
+@media (hover: hover) {
+  button.perfil-emoji:hover:not(:disabled) { background: var(--superficie-2); }
+}
+button.perfil-emoji[aria-checked='true'],
+button.perfil-emoji[aria-checked='true']:hover {
+  background: var(--acento-suave);
+  box-shadow: inset 0 0 0 2px var(--acento);
+}
+button.perfil-emoji:disabled { background: transparent; box-shadow: inset 0 0 0 1px var(--linha); }
+button.perfil-emoji:disabled > .perfil-emoji-cara { opacity: 0.3; filter: grayscale(1); }
+/* O selo do canto: ✓ no escolhido, ✕ no que já tem dono. */
+.perfil-emoji-marca {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--tinta);
+  box-shadow: 0 0 0 2px var(--superficie);
+}
+.perfil-emoji-marca--dono { background: var(--superficie-2); color: var(--texto-fraco); }
+
+.perfil-foto { display: flex; flex-direction: column; gap: var(--e-2); }
+.perfil-foto-botoes { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.perfil-foto-botoes > button:first-child { flex: 1 1 180px; }
+
+/* O botão de confirmar gruda no rodapé: fica abaixo de 24 emojis, e quem só
+   veio digitar o apelido não deveria rolar a tela para achar por onde entra.
+   `sticky`, e não `fixed`: no fim da rolagem ele volta ao lugar dele no fluxo,
+   então nunca cobre a última linha de emojis — e serve igual aos dois pais (a
+   página, na `.casca`; a `.folha` ou o `.folha-painel`, dentro da sala). */
+.perfil-acao {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--e-3) 0 0;
+  background: var(--fundo);
+  /* A barra presa para no fim da área de CONTEÚDO de quem rola, e a `.folha`
+     tem 24 px de respiro embaixo (o painel do monitor, 20): nessa fresta a
+     ficha continuava aparecendo, por baixo do botão. A sombra chapada é o
+     fundo da barra esticado até a borda — o respiro (e a área segura, que já
+     está nele) continua sendo o do pai. */
+  box-shadow: 0 48px 0 var(--fundo);
+}
+/* Solta na página quem rola é o documento, e aí a barra presa encosta na
+   borda da janela: o respiro e a área segura passam a ser dela. A margem
+   negativa desconta o `padding-bottom` da `.casca` (16 px + área segura, em
+   `estilos.css`), para o botão ficar na mesma altura preso ou no fim da
+   rolagem. */
+.casca > .perfil > .perfil-acao {
+  margin-bottom: calc(-16px - env(safe-area-inset-bottom));
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+/* O conteúdo some atrás da barra num degradê, em vez de ser cortado a seco.
+   Pseudo-elemento, porque fundo com gradiente não pode ficar debaixo de
+   texto (CA-140). */
+.perfil-acao::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--e-4);
+  pointer-events: none;
+  background: linear-gradient(to top, var(--fundo), transparent);
+}
+/* Celular deitado: 78 px de barra presa são um quinto de uma tela de 360 de
+   altura. Ali o botão volta para o fim do formulário. */
+@media (max-height: 480px) {
+  .perfil-acao,
+  .casca > .perfil > .perfil-acao { position: static; margin: 0; padding: 0; box-shadow: none; }
+  .perfil-acao::before { content: none; }
+}
+
 /* Os pontinhos da fila (plano 03 §5). Só sinal de vida — nada depende deles. */
 .pontinho-da-fila {
   width: 8px;
