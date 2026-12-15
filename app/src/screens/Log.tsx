@@ -1,3 +1,4 @@
+import { Icone } from '../components/Icone';
 import type { PlayerView, Retrato } from '../state/tipos';
 
 /**
@@ -16,9 +17,10 @@ import type { PlayerView, Retrato } from '../state/tipos';
 export function Log({ retrato, partida }: { retrato: Retrato; partida: PlayerView | null }) {
   if (!partida) {
     return (
-      <p className="fraco" style={{ padding: '20px 4px', textAlign: 'center' }}>
-        A partida ainda não começou. Aqui vai ficar tudo o que rolar nela.
-      </p>
+      <div className="log-vazio">
+        <span className="log-vazio-icone" aria-hidden><Icone nome="lista" tamanho={24} /></span>
+        <p className="fraco">A partida ainda não começou. Aqui vai ficar tudo o que rolar nela.</p>
+      </div>
     );
   }
 
@@ -29,13 +31,13 @@ export function Log({ retrato, partida }: { retrato: Retrato; partida: PlayerVie
   const rodadasAnteriores = [...partida.history].reverse();
 
   return (
-    <div className="pilha" style={{ gap: 12 }}>
+    <div className="pilha log">
       {/* A rodada em curso primeiro, e ela não tem resumo ainda — tem o que já
           aconteceu dentro dela. */}
-      <section className="cartao pilha" style={{ gap: 8 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+      <section className="cartao cartao--destaque log-rodada log-rodada--agora">
+        <div className="entre log-cabeca">
           <span className="rotulo">rodada {partida.roundNumber} · agora</span>
-          <span className="fraco">
+          <span className="fraco numero">
             {partida.cardsThisRound} {partida.cardsThisRound === 1 ? 'carta' : 'cartas'}
           </span>
         </div>
@@ -59,8 +61,8 @@ export function Log({ retrato, partida }: { retrato: Retrato; partida: PlayerVie
             <Linha key={numero}>
               <b>Mão {numero}:</b> {cartas}.{' '}
               {vaza.annulledValue !== null
-                ? <span style={{ color: 'var(--texto-medio)' }}>Empate em {vaza.annulledValue} — de ninguém.</span>
-                : <span style={{ color: 'var(--texto-medio)' }}>{nome(vaza.winnerId)} levou.</span>}
+                ? <span className="log-desfecho log-desfecho--empate">Empate em {vaza.annulledValue} — de ninguém.</span>
+                : <span className="log-desfecho">{nome(vaza.winnerId)} levou.</span>}
             </Linha>
           );
         })}
@@ -73,14 +75,19 @@ export function Log({ retrato, partida }: { retrato: Retrato; partida: PlayerVie
       {rodadasAnteriores.map((rodada) => {
         const jogadores = partida.playerOrder.filter((id) => rodada.bets[id] !== undefined);
         return (
-          <section key={rodada.roundNumber} className="cartao pilha" style={{ gap: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <section
+            key={rodada.roundNumber}
+            className={rodada.aborted ? 'cartao log-rodada log-rodada--abortada' : 'cartao log-rodada'}
+          >
+            <div className="entre log-cabeca">
               <span className="rotulo">rodada {rodada.roundNumber}</span>
-              <span className="fraco">
-                {rodada.aborted
-                  ? 'abortada'
-                  : `${rodada.cardsThisRound} ${rodada.cardsThisRound === 1 ? 'carta' : 'cartas'}`}
-              </span>
+              {rodada.aborted
+                ? <span className="etiqueta">abortada</span>
+                : (
+                  <span className="fraco numero">
+                    {`${rodada.cardsThisRound} ${rodada.cardsThisRound === 1 ? 'carta' : 'cartas'}`}
+                  </span>
+                )}
             </div>
 
             {rodada.aborted ? (
@@ -90,27 +97,37 @@ export function Log({ retrato, partida }: { retrato: Retrato; partida: PlayerVie
                 </span>
               </Linha>
             ) : (
-              jogadores.map((id) => {
-                const apostou = rodada.bets[id] ?? 0;
-                const fez = rodada.tricksWon[id] ?? 0;
-                const perdeu = rodada.livesLost[id] ?? 0;
-                return (
-                  <div key={id} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 13 }}>
-                    <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {nome(id)}
-                    </span>
-                    <span style={{ color: 'var(--texto-fraco)' }}>
-                      apostou {apostou} · fez {fez}
-                    </span>
-                    <span style={{
-                      color: perdeu > 0 ? 'var(--vidas)' : 'var(--texto-medio)',
-                      minWidth: 34, textAlign: 'right', fontWeight: 600,
-                    }}>
-                      {perdeu > 0 ? `−${perdeu}` : '✓'}
-                    </span>
-                  </div>
-                );
-              })
+              /* Uma grade só para a rodada inteira, e não uma linha flex por
+                 jogador: assim "apostou · fez" e o resultado caem na mesma
+                 vertical em todas as linhas, e a mesa de 8 lê-se de cima a
+                 baixo como uma tabela, sem ser uma. */
+              <div className="log-placar">
+                {jogadores.map((id) => {
+                  const apostou = rodada.bets[id] ?? 0;
+                  const fez = rodada.tricksWon[id] ?? 0;
+                  const perdeu = rodada.livesLost[id] ?? 0;
+                  return (
+                    <div key={id} className="log-placar-linha">
+                      <span className="log-placar-nome">{nome(id)}</span>
+                      <span className="log-placar-conta numero">
+                        apostou {apostou} · fez {fez}
+                      </span>
+                      {perdeu > 0 ? (
+                        <span className="log-placar-perda numero">
+                          <Icone nome="coracao" tamanho={13} traco={2} />
+                          −{perdeu}
+                          <span className="sr-only"> {perdeu === 1 ? 'vida' : 'vidas'}</span>
+                        </span>
+                      ) : (
+                        <span className="log-placar-acerto">
+                          <Icone nome="check" tamanho={16} traco={2.25} />
+                          <span className="sr-only">acertou</span>
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
 
             {rodada.annulledTricks > 0 && (
@@ -124,13 +141,8 @@ export function Log({ retrato, partida }: { retrato: Retrato; partida: PlayerVie
             )}
 
             {rodada.eliminatedThisRound.length > 0 && (
-              <div style={{
-                display: 'flex', gap: 6, alignItems: 'center',
-                padding: '6px 10px', borderRadius: 'var(--r-sm)',
-                background: 'rgba(239,77,90,0.12)',
-                boxShadow: 'inset 0 0 0 1px var(--vidas)', fontSize: 12,
-              }}>
-                <span aria-hidden>☠</span>
+              <div className="recado recado--perigo log-queda">
+                <Icone nome="caveira" tamanho={16} traco={2} />
                 <span>
                   {rodada.eliminatedThisRound.map(nome).join(' e ')} zerou as vidas nesta rodada.
                 </span>
@@ -145,8 +157,6 @@ export function Log({ retrato, partida }: { retrato: Retrato; partida: PlayerVie
 
 function Linha({ children }: { children: React.ReactNode }) {
   return (
-    <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--texto-medio)', textWrap: 'pretty' }}>
-      {children}
-    </p>
+    <p className="log-linha">{children}</p>
   );
 }
