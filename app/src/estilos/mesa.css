@@ -7,15 +7,65 @@
  */
 
 /* O aviso de quem levou a vaza: entra e sai deslizando de leve. Some sozinho —
-   é informação de passagem, e um banner que fica vira ruído em cima da mesa. */
+   é informação de passagem, e um banner que fica vira ruído em cima da mesa.
+
+   Mora DENTRO do feltro, sobreposto, e não no fluxo da página. Antes ele
+   entrava acima da mesa e a empurrava ~45 px para baixo por dois segundos —
+   as cartas da mão saíam de baixo do dedo de quem ia tocar nelas.
+
+   O lugar é a faixa entre as cartas jogadas e o meu assento (246–290 em px do
+   feltro, a mesma do "É A SUA VEZ!"): é a única da coluna do meio que está
+   vazia quando o aviso aparece, porque no recolhimento não há vez de ninguém.
+   Ancorado por BAIXO em 286: o empate escreve duas linhas, e elas crescem
+   para cima, sobre o pano, em vez de para baixo, sobre o meu assento. Se a vez
+   chegar com o aviso ainda na tela, ele fica por cima e sai em seguida.
+
+   A entrada é só `transform`: `opacity` em texto que acabou de aparecer
+   reprova a medição de contraste (CA-140). O fundo é chapado pelo mesmo
+   motivo. */
 @keyframes aviso-vaza-entra {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: none; }
+  from { transform: translateX(-50%) translateY(8px) scale(0.94); }
+  to   { transform: translateX(-50%); }
 }
-.aviso-vaza { animation: aviso-vaza-entra 180ms ease-out; }
+.aviso-vaza {
+  position: absolute;
+  left: 50%;
+  bottom: 86px; /* 372 − 286 */
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  box-sizing: border-box;
+  width: max-content;
+  /* O piso de tamanho é o do "É A SUA VEZ!" (uns 130 × 22, em 254–276): quando
+     a vez chega com o aviso ainda na tela, ele cobre a pílula INTEIRA. Menor
+     que isso sobrava um fio vermelho aparecendo por trás, com cara de defeito. */
+  min-width: 136px;
+  min-height: 38px;
+  max-width: 246px;
+  padding: 6px 12px 6px 9px;
+  border-radius: var(--r-lg);
+  background: #0c1622;
+  box-shadow: inset 0 0 0 1.5px var(--sucesso), 0 8px 20px -8px rgba(0, 0, 0, 0.9);
+  color: var(--texto);
+  font-size: var(--t-pequeno);
+  font-weight: 600;
+  line-height: 1.3;
+  pointer-events: none;
+  animation: aviso-vaza-entra 180ms var(--curva);
+}
+.aviso-vaza > svg { flex: 0 0 auto; color: var(--sucesso); }
+/* Com 7 ou 8 na mesa há um assento de cada lado na altura do aviso: ele se
+   estreita para a faixa livre entre os dois (111–249 em px do feltro) e quebra
+   em duas linhas, em vez de cobrir o placar de alguém. */
+.aviso-vaza--estreito { max-width: 136px; padding: 5px 8px 5px 7px; font-size: 12px; line-height: 1.25; }
+.aviso-vaza--empate { box-shadow: inset 0 0 0 1.5px var(--texto-apagado), 0 8px 20px -8px rgba(0, 0, 0, 0.9); }
+.aviso-vaza--empate > svg { color: var(--texto-fraco); }
 .aviso-vaza.saindo {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateX(-50%) translateY(-6px);
   transition: opacity 220ms ease-in, transform 220ms ease-in;
 }
 
@@ -61,6 +111,12 @@
   50%      { opacity: 0.45; }
 }
 .barra-apertando { animation: barra-pulsa 520ms ease-in-out infinite; }
+/* Parada e CHEIA sob movimento reduzido — mesma lição de `.vez-borda`, logo
+   abaixo: a regra global só encurta a duração, e a barra congelava num quadro
+   qualquer do pulso, às vezes o pálido. O vermelho continua dizendo "aperta". */
+@media (prefers-reduced-motion: reduce) {
+  .barra-apertando { animation-name: none; opacity: 1; }
+}
 
 /* É A SUA VEZ: a mesa inteira acende quando a vez chega.
 
@@ -113,6 +169,782 @@
     box-shadow: 0 0 14px 2px rgba(239, 77, 90, 0.38), inset 0 0 26px rgba(239, 77, 90, 0.16);
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * A carta.
+ *
+ * Três tamanhos, com as medidas de fora FIXAS — 48×68, 38×54 e 30×42: a
+ * aritmética da mesa cheia (`Vaza.tsx`) e a geometria medida do feltro (CA-362)
+ * dependem delas. Só a `media` cresce, e só por `--carta-u`, que a mão de
+ * cartas define: é a carta que a pessoa toca, e no celular 48 px era pouco.
+ *
+ * O fundo vem em `style` (ver `Carta.tsx`); aqui ficam forma, tipo e sombra.
+ * O valor é A informação: peso 800, cor quase preta ou vermelho escuro sobre
+ * quase branco — 15:1 e 5:1.
+ * ------------------------------------------------------------------------- */
+.carta {
+  --u: var(--carta-u, 1);
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  flex-shrink: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  /* A sombra de carta: um fio escuro que a separa da carta de trás no leque,
+     e a queda curta de papel sobre a mesa. Também é o que tira o brilho roxo
+     que o `<button>` da base daria a toda carta clicável. */
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 24, 40, 0.18),
+    -1px 0 2px rgba(0, 0, 0, 0.35),
+    0 4px 10px -3px rgba(0, 0, 0, 0.7);
+  transition: transform var(--rapido) var(--curva), box-shadow var(--rapido) ease;
+}
+button.carta { cursor: pointer; }
+
+.carta--media {
+  width: calc(48px * var(--u));
+  height: calc(68px * var(--u));
+  border-radius: calc(7px * var(--u));
+  font-size: calc(16px * var(--u));
+}
+.carta--pequena { width: 38px; height: 54px; border-radius: 6px; font-size: 18px; gap: 3px; }
+.carta--mini { width: 30px; height: 42px; border-radius: 5px; font-size: 15px; gap: 2px; }
+
+.carta--preta { color: #14161d; }
+.carta--vermelha { color: #c9213a; }
+
+/* O índice: valor e naipe no canto de cima, como em qualquer baralho. */
+.carta-indice {
+  position: absolute;
+  top: 0.3em;
+  left: 0.28em;
+  display: grid;
+  justify-items: center;
+  gap: 0.12em;
+  font-size: 1.15em;
+}
+.carta-indice > svg { font-size: 0.7em; }
+/* O naipe grande: centrado pelo `grid` da carta e empurrado para longe do
+   índice, que é quem não pode ser coberto. */
+.carta-centro { font-size: 1.85em; margin: 0.8em 0 0 0.5em; opacity: 0.92; }
+.carta-naipe { font-size: 0.78em; }
+
+/* O verso: a margem clara de uma carta de verdade em volta da treliça, que é
+   o detalhe que o olho usa para reconhecer uma. */
+.carta--verso {
+  box-shadow:
+    inset 0 0 0 2.5px #dfe4f6,
+    inset 0 0 0 3.5px rgba(12, 16, 34, 0.6),
+    -1px 0 2px rgba(0, 0, 0, 0.35),
+    0 4px 10px -3px rgba(0, 0, 0, 0.7);
+}
+.carta-incognita {
+  display: grid;
+  place-items: center;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 50%;
+  background: #1a2140;
+  color: #c9d0f5;
+  font-weight: 700;
+  box-shadow: 0 0 0 1.5px rgba(190, 200, 255, 0.4);
+}
+
+/* Escolhida: sobe E ganha anel — dois canais, porque uma carta 10 px mais alta
+   numa fileira de seis é fácil de não ver (RNF-031). O `transform` é da própria
+   carta, nunca do pai: CA-143 proíbe carta com pai deslocado e em transição. */
+.carta--selecionada {
+  transform: translateY(-10px);
+  box-shadow:
+    0 0 0 3px var(--acento),
+    0 0 0 6px rgba(145, 132, 217, 0.3),
+    0 12px 18px -8px rgba(0, 0, 0, 0.8);
+}
+/* O afundar do `<button>` da base trocaria o `transform` inteiro, e a carta
+   escolhida cairia 10 px no toque para subir de novo ao soltar. */
+button.carta:active:not(:disabled) { transform: translateY(1px); }
+button.carta.carta--selecionada:active:not(:disabled) { transform: translateY(-9px); }
+
+/* ---------------------------------------------------------------------------
+ * O feltro: pano e assentos.
+ *
+ * POSIÇÃO e LARGURA dos assentos, e a posição do aviso da vez, ficam em
+ * `Feltro.tsx`: saem de constantes que `app/test/feltro.test.ts` mede (CA-359,
+ * CA-362). Aqui só o desenho — e a ALTURA do assento, que é conta:
+ *
+ *   4 de respiro + 26 (avatar) + 2 + 14 (vidas e placar) + 2 + 12 (cartas na
+ *   mão) + 2 + 13 (estado) + 4 = 79
+ *
+ * O meu assento começa em 290,5 e o feltro acaba em 372: sobram 81,5. Com as
+ * medidas antigas (respiro 5, vãos de 3, linhas sem altura fixa) ele chegava a
+ * ~98 e descia 10 px por cima do botão "Jogar esta carta". As linhas têm
+ * altura FIXA de propósito: é o que mantém a conta verdadeira em qualquer
+ * fonte.
+ * ------------------------------------------------------------------------- */
+
+/* A elipse, num lugar só: o pano e a borda da vez saem daqui. `50% / 32%` é o
+   que dá a mesa achatada vista de cima, em vez do círculo de um relógio. */
+.feltro-oval {
+  position: absolute;
+  left: 54px;
+  right: 54px;
+  top: 8px;
+  bottom: 30px;
+  border-radius: 50% / 32%;
+}
+/* Gradiente aqui pode: é camada decorativa, sem texto próprio. A profundidade
+   vem de três coisas — a borda de madeira escura com um fio de luz por dentro,
+   a vinheta que escurece o pano junto à borda, e a sombra que a mesa projeta
+   no chão. */
+.feltro-pano {
+  background: radial-gradient(ellipse at 50% 36%, var(--feltro-claro), var(--feltro-escuro) 78%);
+  box-shadow:
+    inset 0 0 0 5px #091624,
+    inset 0 0 0 6px rgba(151, 190, 230, 0.16),
+    inset 0 0 46px 6px rgba(0, 0, 0, 0.5),
+    0 22px 38px -22px rgba(0, 0, 0, 0.95);
+}
+/* A luz de cima, no centro — onde as cartas caem — e o pesponto do pano. */
+.feltro-pano::before,
+.feltro-pano::after {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.feltro-pano::before {
+  inset: 6px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(120, 170, 220, 0.2), transparent 62%);
+}
+.feltro-pano::after {
+  inset: 13px;
+  border: 1px dashed rgba(151, 190, 230, 0.13);
+}
+.vez-borda { pointer-events: none; z-index: 1; }
+
+.feltro-assento {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 5px;
+  border-radius: 10px;
+  /* Chapado: com o fundo translúcido sobre o gradiente do pano, o `axe` não
+     tinha como medir o contraste do nome (CA-140). */
+  background: #0a121d;
+  box-shadow: inset 0 0 0 1px var(--linha), 0 5px 12px -5px rgba(0, 0, 0, 0.8);
+}
+.feltro-assento--eu { z-index: 4; }
+/* A vez de alguém: borda + seta ao lado do nome + o texto da zona de ação
+   (RF-026). Roxo, e não vermelho — vermelho é a MINHA vez, na mesa inteira. */
+.feltro-assento--vez {
+  box-shadow:
+    inset 0 0 0 1.5px var(--acento),
+    0 0 0 3px rgba(145, 132, 217, 0.26),
+    0 5px 12px -5px rgba(0, 0, 0, 0.8);
+}
+.feltro-assento--condenado { opacity: 0.6; }
+
+.feltro-assento-topo,
+.feltro-assento-quem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.feltro-assento-quem { flex: 1; min-height: 26px; }
+/* Na testa a carta ocupa 38 dos 94 px de dentro: avatar em cima, nome
+   embaixo, senão o nome ficava com 18 px e virava "…". */
+.feltro-assento--testa .feltro-assento-quem {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+}
+.feltro-assento-avatar { position: relative; flex: 0 0 auto; display: block; }
+.feltro-selo {
+  position: absolute;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #0a121d;
+}
+.feltro-selo--host { top: -4px; background: var(--ouro); color: var(--tinta); }
+.feltro-selo--bot { bottom: -4px; background: var(--superficie-2); color: var(--texto-medio); }
+
+.feltro-assento-nome {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.feltro-assento-seta { margin-right: 1px; color: var(--acento-claro); vertical-align: -1px; }
+
+/* O nome de quem tem conta abre o perfil. O botão é a linha inteira (avatar e
+   nome) com 9 px de respiro por cima e por baixo, devolvidos em margem
+   negativa: o alvo de toque chega a 44 px (RF-021) sem o assento crescer. */
+button.feltro-assento-perfil {
+  min-height: 0;
+  margin: -9px -5px;
+  padding: 9px 5px;
+  border-radius: var(--r-md);
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+}
+button.feltro-assento-perfil > .feltro-assento-nome {
+  text-decoration: underline dotted var(--texto-apagado);
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  button.feltro-assento-perfil:hover:not(:disabled) { background: var(--vidro-2); box-shadow: none; }
+}
+
+.feltro-assento-placar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 14px;
+}
+.feltro-vidas {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--vidas);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.feltro-vidas--zero { color: var(--texto-apagado); }
+.feltro-vidas > .coracao-caindo { display: inline-flex; gap: 1px; margin-left: 2px; opacity: 0.85; }
+.feltro-assento-conta { font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; }
+.feltro-assento-apagado { color: var(--texto-apagado); }
+
+/* Uma linha, e nunca duas: se "caiu" e "inicia a mão" calharem juntos, o
+   segundo é cortado — o assento não pode crescer. */
+.feltro-assento-estado {
+  display: flex;
+  gap: 5px;
+  height: 13px;
+  overflow: hidden;
+  color: var(--texto-fraco);
+  font-size: 11px;
+  line-height: 13px;
+  white-space: nowrap;
+}
+.feltro-assento-estado > span { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+.feltro-estado--caiu { color: var(--vidas); }
+.feltro-estado--puxa { color: var(--acento-claro); }
+
+/* As cartas jogadas, no centro (`Vaza.tsx`). O avatar de quem jogou vai colado
+   na carta; o selo de cima diz quem está levando. Nada aqui abaixo de 11 px. */
+.vaza-dono {
+  position: absolute;
+  left: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--feltro-escuro);
+}
+.vaza-selo {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.vaza-selo--ganha { background: var(--sucesso); color: #06231a; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.vaza-selo--anulada {
+  padding: 0 2px;
+  background: var(--superficie-2);
+  color: var(--texto);
+  box-shadow: inset 0 0 0 1px var(--texto-apagado);
+}
+
+/* As vidas fora do feltro (`Vidas.tsx`: lobby, acerto de contas). */
+.vidas {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--vidas);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vidas--zero { color: var(--texto-apagado); }
+
+/* ---------------------------------------------------------------------------
+ * O cabeçalho da mesa.
+ *
+ * Altura FIXA, em qualquer fase. A linha da fase cresce ao longo da rodada
+ * ("Jogando as mãos · vez de você · mão 2 de 10") e, ao lado do botão do menu,
+ * quebrava em duas — o cabeçalho ganhava 17 px e a mesa inteira descia na hora
+ * em que a vez chegava. Agora ela tem a largura toda, numa linha só.
+ * ------------------------------------------------------------------------- */
+.mesa-cabecalho { padding: 6px 0 0; }
+.mesa-cabecalho-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--e-2);
+  padding: 0 8px 0 14px;
+}
+/* O título pode quebrar em duas linhas DENTRO dos 44 px do botão ao lado: a
+   320 px, com plateia, "Rodada 10 · 10 cartas" não cabe em uma. */
+.mesa-cabecalho-titulo {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+/* No DOM a fase vem logo depois do título (é a ordem de leitura); no celular
+   `order` a leva para o fim e `flex-basis: 100%` lhe dá a linha inteira. */
+.mesa-cabecalho-fase {
+  order: 9;
+  flex: 0 0 100%;
+  padding-right: 6px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 900px) {
+  .mesa-cabecalho-titulo { flex: 0 1 auto; }
+  .mesa-cabecalho-fase { order: 0; flex: 1 1 0; min-width: 0; padding: 0 0 0 4px; }
+}
+/* Ponto E palavra: cor sozinha não comunica estado (RF-026). */
+.mesa-estado-ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sucesso);
+  box-shadow: 0 0 0 3px var(--sucesso-suave);
+}
+.etiqueta--perigo > .mesa-estado-ponto { background: var(--vidas); box-shadow: 0 0 0 3px var(--perigo-suave); }
+
+/* Timer como barra (RF-027). 6 px e um trilho afundado: com 4 px sobre o
+   cartão ela sumia, e é o único relógio que a tela tem. */
+.mesa-barra {
+  height: 6px;
+  margin: 8px 14px 12px;
+  border-radius: var(--r-pilula);
+  background: var(--poco);
+  box-shadow: inset 0 0 0 1px var(--linha-suave);
+  overflow: hidden;
+}
+/* Sem prazo não há trilho: barra parada mente sobre o que está acontecendo. */
+.mesa-barra--parada { background: transparent; box-shadow: none; }
+.mesa-barra-tempo {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acento);
+  transition: width 250ms linear, background-color 400ms ease;
+}
+.mesa-barra-tempo.barra-apertando { background: var(--vidas); }
+
+/* ---------------------------------------------------------------------------
+ * A zona de ação, entre o feltro e a mão.
+ *
+ * Ela muda de conteúdo a cada vez — apostas, "Jogar esta carta", "Vez de
+ * Fulano", nada (no recolhimento) — e antes mudava de ALTURA junto: as suas
+ * cartas, logo abaixo, pulavam de lugar várias vezes por mão. Em jogo de toque
+ * isso é toque errado.
+ *
+ * Agora todo estado tem a mesma forma: uma linha de contexto de 20 px (o
+ * rótulo "sua aposta", o empate da mão, ou vazia) e um controle de 52 px.
+ * 20 + 6 + 52 = 78, reservados mesmo quando não há nada a mostrar. Só a
+ * aposta cresce além disso (a razão da aposta proibida, ou uma segunda fileira
+ * de botões), e nessa fase as cartas não são tocáveis.
+ * ------------------------------------------------------------------------- */
+.mesa-acao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 78px;
+}
+.mesa-acao-contexto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 20px;
+  font-size: var(--t-pequeno);
+  line-height: 20px;
+  color: var(--texto-medio);
+}
+.mesa-acao-contexto > .rotulo { margin-right: auto; }
+.mesa-acao-contexto > svg { flex: 0 0 auto; color: var(--texto-fraco); }
+
+/* `button.` na frente: o `min-height` de `button.grande` (54) ganharia da
+   classe sozinha, e 2 px a mais aqui são 2 px de pulo na mão. */
+button.mesa-jogar { width: 100%; min-height: 52px; }
+
+/* "Vez de Fulano", "Sua última carta": recado no lugar do botão, com a mesma
+   altura dele. */
+.mesa-vez {
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin: 0;
+  text-align: center;
+}
+.mesa-vez > svg { margin-top: 0; color: var(--texto-fraco); }
+.mesa-vez b { color: var(--texto); font-weight: 600; }
+
+/* As apostas: de 0 a N numa grade que se reparte sozinha. Com poucas opções os
+   botões se esticam; com muitas, `auto-fit` quebra a fileira sem nenhum deles
+   cair abaixo de 48 px — 5 por fileira a 320 px, 6 a 360.
+   A estrutura `[data-apostas] > button` é gancho da suíte E2E. */
+.mesa-apostas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: 6px;
+}
+.mesa-apostas > button {
+  min-height: 52px;
+  padding: 0 2px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.mesa-apostas--testa > button { font-size: var(--t-destaque); }
+.mesa-aposta-proibido {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.mesa-acao > .recado { margin: 0; }
+
+/* ---------------------------------------------------------------------------
+ * As suas cartas.
+ *
+ * É o que a pessoa mais toca. Carta 30% maior que a de projeto (62×88),
+ * centrada quando cabe e em LEQUE quando não: cada carta mora numa casa que
+ * encolhe (`flex: 0 1`) enquanto a carta dentro dela mantém a largura e passa
+ * por baixo da seguinte. A casa não desce de 40 px e o vão é de 4, então cada
+ * carta mostra pelo menos 44 px — o alvo de toque (RF-021) e, não por acaso, o
+ * lado onde fica o índice. Em 360 px cabem sete assim; da oitava em diante a
+ * fileira rola DENTRO dela mesma, e a página não rola de lado (RF-020).
+ *
+ * As margens `auto` na primeira e na última centralizam enquanto sobra espaço
+ * e viram zero quando falta — `justify-content: center` cortaria o começo da
+ * fileira para fora da área de rolagem.
+ *
+ * O respiro de cima não é estético: `overflow-x: auto` obriga o eixo vertical
+ * a cortar também, e a carta escolhida sobe 10 px com um anel de 6 e a marca
+ * de engatilhada por cima. 19 px é o que isso mede.
+ * ------------------------------------------------------------------------- */
+.mesa-mao {
+  --carta-u: 1.3;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+/* Altura fixa: a dica "sai sozinha na sua vez" traz um ícone de 14 px, e sem
+   isto a linha crescia 2 px — e as cartas desciam 2 px ao engatilhar uma. */
+.mesa-mao > .entre { align-items: center; height: 20px; }
+.mesa-mao-dica--armada {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--acento-claro);
+}
+.mesa-mao-cartas {
+  display: flex;
+  gap: 4px;
+  padding: 19px 4px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.mesa-mao-carta {
+  position: relative;
+  flex: 0 1 calc(48px * var(--carta-u));
+  min-width: 40px;
+}
+.mesa-mao-carta:first-child { margin-left: auto; }
+.mesa-mao-carta:last-child { margin-right: auto; flex-shrink: 0; }
+
+/* A marca é o que separa "escolhida" de "vai sair sozinha". Fica no centro da
+   parte VISÍVEL da carta — a casa, não a carta — e por cima das vizinhas. */
+.mesa-mao-marca {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--tinta);
+  box-shadow: 0 0 0 2px var(--fundo);
+  pointer-events: none;
+}
+
+/* A rodada de testa não tem mão para mostrar: a explicação dela ocupa o lugar
+   das cartas, em vez de entrar acima do feltro e empurrar a mesa. */
+.mesa-testa > svg { color: var(--acento-claro); }
+
+/* No monitor a coluna da mesa tem 540 px ou mais, e um botão dessa largura
+   debaixo de um feltro de 470 parecia de outra tela. A ação e a mão seguem a
+   largura do feltro AMPLIADO, centradas sob ele. */
+@media (min-width: 900px) {
+  .mesa-acao,
+  .mesa-mao,
+  .mesa-testa {
+    align-self: center;
+    width: 100%;
+    max-width: calc(360px * var(--zoom-mesa));
+  }
+
+  /* 14 px a menos de altura fora do feltro, tirados de três respiros. Entram
+     na conta do zoom, lá embaixo: no monitor cada pixel aqui é feltro. */
+  .mesa-barra { margin: 6px 14px 10px; }
+  .mesa-acao > .recado { padding-block: 7px; }
+  .mesa-mao-cartas { padding-bottom: 4px; }
+}
+
+/* ---------------------------------------------------------------------------
+ * O acerto de contas da rodada (`Resolucao`).
+ *
+ * `App.tsx` o desenha depois da mesa inteira: no celular ele caía embaixo do
+ * chat e do histórico, e a pessoa só descobria quem perdeu vida se rolasse a
+ * tela nos 3 segundos que a fase dura. `sticky` no pé da janela o traz para
+ * onde ela está olhando sem tirar nada do lugar — ele cobre a zona de ação e a
+ * mão, que na resolução estão vazias.
+ *
+ * `pointer-events: none`: não há nada para tocar nele, e assim ele nunca rouba
+ * o toque do chat que ficou por baixo.
+ *
+ * A entrada é só `transform` (CA-140), e o fundo é chapado.
+ * ------------------------------------------------------------------------- */
+@keyframes mesa-acerto-entra {
+  from { transform: translateY(14px); }
+  to   { transform: none; }
+}
+.mesa-acerto {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-color: #3a4458;
+  background: var(--superficie);
+  box-shadow: var(--sombra-3), 0 0 0 1px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: mesa-acerto-entra var(--medio) var(--curva);
+}
+.mesa-acerto > .entre { padding: 0 2px 2px; }
+.mesa-acerto-jogador { display: flex; flex-direction: column; gap: 4px; }
+.mesa-acerto-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 10px 4px 6px;
+  border-radius: var(--r-md);
+  /* Chapados, e não os `--*-suave` translúcidos: sobre o vermelho a 12% o
+     "−1 vida" em `--vidas` ficava em 4,3:1. Nestes dois fundos o verde dá
+     6,6:1 e o vermelho 5:1. */
+  background: #13231f;
+  font-size: var(--t-pequeno);
+}
+.mesa-acerto-linha--perdeu { background: #21131a; }
+.mesa-acerto-marca {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sucesso);
+  color: var(--tinta);
+}
+.mesa-acerto-linha--perdeu > .mesa-acerto-marca { background: var(--vidas); }
+.mesa-acerto-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mesa-acerto-conta {
+  flex: 0 0 auto;
+  color: var(--texto-medio);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mesa-acerto-saldo {
+  flex: 0 0 auto;
+  min-width: 58px;
+  color: var(--sucesso);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mesa-acerto-linha--perdeu > .mesa-acerto-saldo { color: var(--vidas); }
+.mesa-acerto-fora { padding: 7px 10px; }
+.mesa-acerto-fora > svg { color: var(--vidas); }
+/* No monitor ele fica sob o feltro, na coluna da mesa — a casca tem o chat de
+   320 px à direita, e centrado nela inteira ele ficaria entre as duas. */
+@media (min-width: 900px) {
+  .mesa-acerto {
+    align-self: center;
+    width: 100%;
+    max-width: 468px;
+    margin-right: 336px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Histórico de vidas, plateia e pausa.
+ * ------------------------------------------------------------------------- */
+
+/* O cabeçalho que abre e fecha, igual ao do chat (`lobby.css`): mesma altura,
+   mesmo respiro, a mesma seta. Antes era um `<button>` cru com o fundo zerado
+   à mão, e continuava herdando o brilho roxo da base. */
+.historico { padding: 0; overflow: hidden; }
+button.historico-alternar {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: 0 var(--e-3) 0 var(--respiro);
+  border-radius: 0;
+  text-align: left;
+  color: var(--texto-fraco);
+}
+.historico-alternar:focus-visible { outline-offset: -3px; }
+.historico-icone { color: var(--vidas); }
+.historico-titulo { flex: 1 1 auto; min-width: 0; color: var(--texto-medio); }
+.historico-seta { color: var(--texto-apagado); }
+.historico-corpo {
+  gap: 10px;
+  max-height: 220px;
+  padding: 4px var(--respiro) var(--respiro);
+  overflow-y: auto;
+}
+.historico-rodada { gap: 4px; }
+.historico-rodada + .historico-rodada { padding-top: 10px; border-top: 1px solid var(--linha-suave); }
+
+/* A plateia: as cartas de todos, para quem assiste. */
+.plateia { gap: 10px; }
+.plateia-legenda { font-size: var(--t-micro); }
+.plateia-jogador { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.plateia-quem { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.plateia-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plateia-conta { flex: 0 0 auto; font-size: var(--t-micro); white-space: nowrap; }
+.plateia-cartas {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.plateia-separador { flex: 0 0 1px; align-self: stretch; margin: 0 3px; background: var(--linha); }
+.plateia-jogada { position: relative; display: block; flex-shrink: 0; }
+.plateia-mao {
+  position: absolute;
+  top: -4px;
+  right: -3px;
+  min-width: 14px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--superficie-2);
+  color: var(--texto-medio);
+  box-shadow: inset 0 0 0 1px var(--linha);
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* A pausa (`BRIEF-DESIGN` §3). Uma faixa NO FLUXO, acima da mesa, e não um
+   véu: quem ficou precisa continuar vendo o jogo para entender onde parou.
+   Fundo chapado — o vermelho a 10% sobre o fundo da página, já misturado —
+   para o texto fraco ter contraste medível. */
+.pausa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: #1f1219;
+  box-shadow: inset 0 0 0 1px var(--perigo-borda), var(--sombra-2);
+}
+.pausa-topo { display: flex; align-items: center; gap: var(--e-3); }
+.pausa-avatares { display: flex; flex: 0 0 auto; }
+.pausa-avatares > * + * { margin-left: -8px; }
+.pausa-texto { flex: 1; min-width: 0; }
+.pausa-titulo { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.pausa-titulo > svg { color: var(--vidas); }
+.pausa-espera { gap: 6px; }
+/* Barra, nunca contagem (RF-027) — a mesma do cabeçalho da mesa. */
+.pausa-barra {
+  height: 6px;
+  border-radius: var(--r-pilula);
+  background: var(--poco);
+  box-shadow: inset 0 0 0 1px var(--linha-suave);
+  overflow: hidden;
+}
+.pausa-barra > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acento);
+  transition: width 500ms linear;
+}
+.pausa-decisao { gap: 8px; }
+/* As frases dos botões dizem a consequência e são longas: a 320 px quebram em
+   duas linhas, e o botão precisa crescer com elas. */
+.pausa-decisao > button { min-height: 48px; padding-block: 8px; line-height: 1.25; }
 
 /* ---------------------------------------------------------------------------
    A mesa em tela larga: chat na lateral direita.
@@ -192,6 +1024,15 @@
   overflow: visible;
 }
 
+/* Na rodada de testa o MEU assento carrega a carta virada (54 px no lugar dos
+   26 do avatar): 79 + 28 = 107 de altura, a partir de 290,5 — 26 px além dos
+   372. O palco reserva essa sobra em vez de deixar o assento descer por cima
+   da aposta. A geometria de DENTRO não muda; e nessa rodada não há mão de
+   cartas embaixo, então a tela fica mais baixa, não mais alta. */
+.feltro-palco--testa {
+  height: calc(398px * var(--zoom-mesa));
+}
+
 .feltro-zoom {
   width: 360px;
   transform: scale(var(--zoom-mesa));
@@ -227,20 +1068,33 @@
  * simplesmente não crescia.
  *
  * Então são faixas de altura, com os limiares saindo da conta e não de
- * chute. Fora do feltro, a tela gasta cerca de 390 px com cabeçalho, barra do
- * turno, botão de jogar e as suas cartas; o zoom que cabe é (altura − 390)/372:
+ * chute. Refeita na rodada visual de 12/2026, por MEDIDA (`scrollHeight`), no
+ * estado mais alto que a tela tem — a aposta com a opção proibida, que escreve
+ * a razão em duas linhas debaixo dos botões:
  *
- * |  altura | cabe até | usado |
+ *   fora do feltro = 406 px
+ *     12 respiro + 74 cabeçalho + 12 + [feltro] + 12 + 137 ação (78 + 59 da
+ *     razão) + 12 + 131 mão (20 do título + 111 das cartas) + 16 respiro
+ *
+ * O feltro tem 372 × zoom, então o zoom z cabe a partir de 406 + 372·z:
+ *
+ * |  zoom | precisa de | limiar |
  * |---|---|---|
- * |   900   |   1,37   |  1,3  |
- * |  1020   |   1,69   |  1,80 |
- * |  1200   |   2,18   |  2    |
+ * |  1,3  |    890     |   890  |
+ * |  1,5  |    964     |   970  |
+ * |  1,75 |   1057     |  1060  |
+ * |  2    |   1150     |  1200  |
  *
- * Os 390 px de folga são a conta do CELULAR, onde o chat fica empilhado
- * embaixo. No desktop ele vai para a lateral, então sobra mais altura — medido
- * em 1920×1080: 170 px ociosos com o zoom da conta. Daí 1,80 na faixa de 1020,
- * acima do que a fórmula conservadora daria, e conferido nas duas fases (a de
- * apostas é a mais alta, por causa da fileira de botões).
+ * Os limiares antigos (880 e 1020) vinham de uma conta de 390 px feita para o
+ * celular e ajustada de olho; em 1020 de altura o zoom de 1,8 já NÃO cabia
+ * (pedia 1060), e ninguém tinha medido essa altura. O degrau de 1,5 é novo:
+ * entre 890 e 1060 a mesa ficava em 1,3 com um palmo de preto embaixo. E 1,8
+ * virou 1,75: em 1080 de altura sobravam 4 px, e uma fonte um pouco mais larga
+ * já bastava para a barra de rolagem aparecer. Com 1,75 sobram 22.
+ *
+ * Medido em 1440×900, 1920×1080 e 2560×1080, nas duas fases: sem rolagem.
+ * Quem mexer na altura do cabeçalho, da zona de ação ou da mão refaz a conta
+ * — os 405 mudam, e os quatro limiares com eles.
  *
  * Foi 1,85 por um momento, e o documento chegou a 1091 px numa tela de 1080 —
  * 11 px de barra de rolagem piscando entre fases. Zoom que aparece e some é
@@ -249,12 +1103,19 @@
  * Teto de 2 porque acima disso a mesa passa a exigir mover a cabeça para ver
  * os dois lados, e uma carta de 136 px não fica mais legível que uma de 68.
  */
-@media (min-width: 900px) and (min-height: 880px) {
+@media (min-width: 900px) and (min-height: 890px) {
   :root { --zoom-mesa: 1.3; }
 }
 
-@media (min-width: 900px) and (min-height: 1020px) {
-  :root { --zoom-mesa: 1.8; }
+@media (min-width: 900px) and (min-height: 970px) {
+  :root { --zoom-mesa: 1.5; }
+}
+
+/* A partir de 1280 de LARGURA, e não de 900: a coluna da mesa tem 540 px até
+   lá (casca de 900 menos o chat), e 360 × 1,75 = 630 — o feltro passava por
+   cima da conversa numa janela estreita e alta. */
+@media (min-width: 1280px) and (min-height: 1060px) {
+  :root { --zoom-mesa: 1.75; }
 }
 
 /*

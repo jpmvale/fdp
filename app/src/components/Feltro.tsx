@@ -1,4 +1,5 @@
 import { Avatar } from './Avatar';
+import { Icone } from './Icone';
 import { Carta, VERSO_DA_CARTA_MINI } from './Carta';
 import { Vaza, useRecolhimento, type JogadaNaMesa } from './Vaza';
 import { Balao, useBaloes } from './Balao';
@@ -35,7 +36,7 @@ const ASSENTO = 104;
  *   112–246    as cartas jogadas (`Vaza` começa em 112 e QUEBRA em duas
  *              fileiras a partir de 5 cartas — foi isto que derrubou as duas
  *              primeiras posições que tentei)
- *   290–392    o meu assento
+ *   290–370    o meu assento (até 397 na testa, com a carta virada)
  *
  * Sobra **246 a 290**, e não é coincidência que seja apertado: quando a vez é
  * minha e eu jogo por último, há exatamente 7 cartas na mesa — o caso mais
@@ -134,38 +135,19 @@ export function Feltro({ retrato, eu, partida, aoAbrirPerfil }: {
   const minhaVez = partida.activePlayerId === eu && retrato.status !== 'PAUSADA';
 
   return (
-    <div style={{ position: 'relative', height: ALTURA_DO_FELTRO, marginTop: 4 }}>
+    <div style={{ position: 'relative', height: ALTURA_DO_FELTRO }}>
       {/* O pano. `50% / 32%` é o que dá a elipse achatada de mesa vista de
           cima, em vez do círculo de um relógio. */}
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute',
-          left: 54, right: 54, top: 8, bottom: 30,
-          borderRadius: '50% / 32%',
-          background: 'radial-gradient(ellipse at 50% 38%, var(--feltro-claro), var(--feltro-escuro))',
-          boxShadow: 'inset 0 0 40px rgba(0,0,0,0.45)',
-        }}
-      />
+      <div aria-hidden className="feltro-oval feltro-pano" />
 
       {/* A mesa inteira acende na sua vez.
 
           Sobre o pano e sob todo o resto: é moldura, não conteúdo, e não pode
           disputar leitura com carta, nome ou vidas. A geometria é a MESMA do
-          pano acima — se um dia a elipse mudar, as duas mudam juntas ou a
-          borda descola do feltro. */}
+          pano acima, e por isso as duas saem da mesma classe (`.feltro-oval`):
+          se um dia a elipse mudar, mudam juntas e a borda não descola. */}
       {minhaVez && (
-        <div
-          aria-hidden
-          className="vez-borda"
-          style={{
-            position: 'absolute',
-            left: 54, right: 54, top: 8, bottom: 30,
-            borderRadius: '50% / 32%',
-            pointerEvents: 'none',
-            zIndex: 1,
-          }}
-        />
+        <div aria-hidden className="feltro-oval vez-borda" />
       )}
 
       {/* E o aviso escrito, logo acima das cartas.
@@ -193,10 +175,13 @@ export function Feltro({ retrato, eu, partida, aoAbrirPerfil }: {
             color: 'var(--vidas)',
             fontSize: 11, fontWeight: 700, letterSpacing: '.08em', lineHeight: '15px',
             whiteSpace: 'nowrap',
+            // O ícone tem 11 px e a linha 15: a altura MEDIDA do aviso não muda.
+            display: 'flex', alignItems: 'center', gap: 4,
             pointerEvents: 'none',
             zIndex: 5,
           }}
         >
+          <Icone nome="raio" tamanho={11} traco={2.2} />
           É A SUA VEZ!
         </div>
       )}
@@ -385,27 +370,56 @@ function Assento({ jogador, partida, souEu, ehHost, ausente, x, y, carta, perdeu
   const vidas = partida.lives[jogador.id] ?? 0;
   const naMao = partida.handCounts[jogador.id] ?? 0;
 
+  const classes = [
+    'feltro-assento',
+    souEu ? 'feltro-assento--eu' : '',
+    vez ? 'feltro-assento--vez' : '',
+    condenado ? 'feltro-assento--condenado' : '',
+    carta.mostra ? 'feltro-assento--testa' : '',
+  ].filter(Boolean).join(' ');
+
+  // Avatar e nome, juntos: é a mesma coisa para quem tem conta (dentro do
+  // botão do perfil) e para quem não tem.
+  const quem = (
+    <>
+      <span className="feltro-assento-avatar">
+        <Avatar avatar={jogador.avatar} tamanho={26} />
+        {/* Host e bot eram palavras de 9 px numa linha a mais no pé do assento
+            — abaixo do piso de leitura, e a linha extra fazia o MEU assento
+            descer por cima do botão de jogar. Viram selo no avatar, com a
+            palavra mantida para o leitor de tela. */}
+        {ehHost && (
+          <span className="feltro-selo feltro-selo--host">
+            <Icone nome="coroa" tamanho={10} traco={2.4} />
+            <span className="sr-only">host</span>
+          </span>
+        )}
+        {jogador.bot && (
+          <span className="feltro-selo feltro-selo--bot">
+            <Icone nome="robo" tamanho={10} traco={2.2} />
+            <span className="sr-only">bot</span>
+          </span>
+        )}
+      </span>
+      <span className="feltro-assento-nome">
+        {vez && <Icone nome="avancar" tamanho={11} traco={3} className="feltro-assento-seta" />}
+        {souEu ? 'você' : jogador.nickname}
+      </span>
+    </>
+  );
+
   return (
     <div
+      className={classes}
+      // Posição e largura ficam aqui: saem de `posicoes` e de `ASSENTO`, que
+      // são o que CA-362 mede. O resto do desenho está em `estilos/mesa.css`.
       style={{
-        position: 'absolute',
         left: `calc(${x}% - ${ASSENTO / 2}px)`,
         top: `calc(${y}% - 22px)`,
         width: ASSENTO,
-        padding: 5,
-        borderRadius: 10,
-        background: 'rgba(8,14,23,0.88)',
-        boxShadow: vez
-          ? 'inset 0 0 0 1px var(--acento), 0 0 0 3px rgba(145,132,217,0.22)'
-          : 'inset 0 0 0 1px var(--linha)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 3,
-        opacity: condenado ? 0.6 : 1,
-        zIndex: souEu ? 4 : 2,
       }}
     >
-      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+      <div className="feltro-assento-topo">
         {/* A carta de TESTA fica no assento, porque é lá que ela está: na
             cabeça da pessoa, à vista de todos menos dela. As cartas JOGADAS
             vão para o centro (`Vaza`), onde se comparam — uma mão é uma
@@ -421,77 +435,65 @@ function Assento({ jogador, partida, souEu, ehHost, ausente, x, y, carta, perdeu
               : 'a sua carta, que você não vê'}
           />
         )}
-        <Avatar avatar={jogador.avatar} tamanho={26} />
         {/* Com conta, o nome vira o botão do perfil (D-4). Sem conta não há
             o que abrir, e um nome que parece clicável e não abre nada é pior
             que um nome comum — por isso o `<span>` continua existindo. */}
         {jogador.conta && aoAbrirPerfil ? (
           <button
-            className="fantasma"
+            className="fantasma feltro-assento-quem feltro-assento-perfil"
             onClick={() => aoAbrirPerfil(jogador.conta!)}
             aria-label={`Ver o perfil de ${jogador.nickname}`}
-            style={{
-              all: 'unset', cursor: 'pointer',
-              fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap',
-              overflow: 'hidden', textOverflow: 'ellipsis',
-              textDecoration: 'underline', textDecorationStyle: 'dotted',
-              textUnderlineOffset: 3, textDecorationColor: 'var(--texto-apagado)',
-            }}
           >
-            {vez && <span aria-hidden style={{ color: 'var(--acento)' }}>▸ </span>}
-            {souEu ? 'você' : jogador.nickname}
+            {quem}
           </button>
         ) : (
-          <span style={{
-            fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap',
-            overflow: 'hidden', textOverflow: 'ellipsis',
-          }}>
-            {vez && <span aria-hidden style={{ color: 'var(--acento)' }}>▸ </span>}
-            {souEu ? 'você' : jogador.nickname}
-          </span>
+          <div className="feltro-assento-quem">{quem}</div>
         )}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="feltro-assento-placar">
         <span
           // Gancho da suíte E2E (CA-040, CA-041): só no MEU assento, para o
           // teste comparar as minhas vidas antes e depois de uma queda sem
           // depender de posição na mesa — que muda com o número de jogadores.
           {...(souEu ? { 'data-minhas-vidas': true } : {})}
           // Corações são desenho, e `role="img"` é o que permite o rótulo: sem
-          // ele o leitor de tela ouve "♥♥♥" e não "3 vidas".
+          // ele o leitor de tela ouve cada ícone e não "3 vidas".
           role="img"
-          style={{ color: vidas > 0 ? 'var(--vidas)' : 'var(--texto-apagado)', fontSize: 10, letterSpacing: 1 }}
+          className={vidas > 0 ? 'feltro-vidas' : 'feltro-vidas feltro-vidas--zero'}
           aria-label={`${vidas} ${vidas === 1 ? 'vida' : 'vidas'}`}
         >
-          {vidas > 0 ? (vidas > 5 ? `♥×${vidas}` : '♥'.repeat(vidas)) : '☠'}
+          {vidas <= 0
+            ? <Icone nome="caveira" tamanho={13} traco={2} />
+            : vidas > 5
+              ? <><Icone nome="coracao" tamanho={11} />×{vidas}</>
+              : Array.from({ length: vidas }, (_, i) => <Icone key={i} nome="coracao" tamanho={11} />)}
           {/* Os corações debitados caem de onde estavam. O número novo já está
               certo ao lado; estes são os que saíram, e existem só para a queda
               ser vista em vez de deduzida. */}
           {perdeu > 0 && (
-            <span aria-hidden className="coracao-caindo" style={{ opacity: 0.85 }}>
-              {'♥'.repeat(Math.min(perdeu, 3))}
+            <span aria-hidden className="coracao-caindo">
+              {Array.from({ length: Math.min(perdeu, 3) }, (_, i) => <Icone key={i} nome="coracao" tamanho={11} />)}
             </span>
           )}
         </span>
-        <span style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+        <span className="feltro-assento-conta">
           {aposta === undefined
-            ? <span style={{ color: 'var(--texto-apagado)' }}>—</span>
-            : <><b>{vazas}</b><span style={{ color: 'var(--texto-apagado)' }}>/{aposta}</span></>}
+            ? <span className="feltro-assento-apagado">—</span>
+            : <><b>{vazas}</b><span className="feltro-assento-apagado">/{aposta}</span></>}
         </span>
       </div>
 
       <CartasNaMao quantas={naMao} nome={souEu ? 'você' : jogador.nickname} />
 
-      {(ausente || condenado || ehHost || puxa) && (
-        <div style={{ display: 'flex', gap: 4, fontSize: 9, color: 'var(--texto-fraco)' }}>
-          {/* Quem puxa vem primeiro na linha: é o que muda a leitura da mão em
-              curso, e gira a cada mão (RJ-065). */}
-          {puxa && <span style={{ color: 'var(--acento-claro)' }}>↳ inicia a mão</span>}
-          {ehHost && <span>host</span>}
-          {ausente && <span style={{ color: 'var(--vidas)' }}>✕ caiu</span>}
-          {condenado && <span>☠ já era</span>}
-          {jogador.bot && <span>bot</span>}
+      {(ausente || condenado || puxa) && (
+        <div className="feltro-assento-estado">
+          {/* Quem caiu vem primeiro: se a linha não couber inteira, é o que
+              não pode ser cortado. Quem puxa vem depois — muda a leitura da
+              mão em curso, e gira a cada mão (RJ-065). */}
+          {ausente && <span className="feltro-estado--caiu"><Icone nome="semSinal" tamanho={11} traco={2.2} />caiu</span>}
+          {condenado && <span><Icone nome="caveira" tamanho={11} traco={2.2} />já era</span>}
+          {puxa && <span className="feltro-estado--puxa"><Icone nome="cartas" tamanho={11} traco={2.2} />inicia a mão</span>}
         </div>
       )}
     </div>
@@ -550,7 +552,7 @@ function CartasNaMao({ quantas, nome }: { quantas: number; nome: string }) {
       ) : (
         <>
           <Verso primeira />
-          <span aria-hidden style={{ fontSize: 10, color: 'var(--texto-fraco)' }}>
+          <span aria-hidden style={{ fontSize: 11, lineHeight: '12px', marginLeft: 2, color: 'var(--texto-fraco)' }}>
             ×{quantas}
           </span>
         </>

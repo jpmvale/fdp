@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Retrato } from '../state/tipos';
+import { Avatar } from '../components/Avatar';
+import { Icone } from '../components/Icone';
 
 /**
  * A mesa fica VISÍVEL atrás da pausa (esta faixa não cobre a tela): quem
@@ -26,6 +28,10 @@ export function Pausa({ retrato, eu, aoResolver }: {
     .map((id) => retrato.players.find((p) => p.id === id)?.nickname ?? 'alguém')
     .join(', ');
 
+  const ausentes = pausa.absentPlayerIds
+    .map((id) => retrato.players.find((p) => p.id === id))
+    .filter((p) => p !== undefined);
+
   const souHost = retrato.hostId === eu;
   const liberou = agora >= pausa.decisionUnlockedAt;
   const faltam = Math.max(0, pausa.decisionUnlockedAt - agora);
@@ -35,26 +41,28 @@ export function Pausa({ retrato, eu, aoResolver }: {
   const fracao = liberou ? 0 : 1 - faltam / Math.max(1, pausa.decisionUnlockedAt - pausa.since);
 
   return (
-    <div
-      role="status"
-      className="pilha"
-      style={{
-        gap: 10,
-        padding: 14,
-        borderRadius: 'var(--r-lg)',
-        background: 'rgba(239,77,90,0.10)',
-        boxShadow: 'inset 0 0 0 1px var(--vidas)',
-      }}
-    >
-      <div>
-        <div style={{ fontWeight: 600 }}>Partida pausada</div>
-        <div className="fraco">{nomes} caiu. A mesa espera.</div>
+    <div role="status" className="pausa">
+      {/* Quem caiu, com a cara: "um jogador desconectou" faz a mesa olhar em
+          volta tentando descobrir quem (`BRIEF-DESIGN` §3). */}
+      <div className="pausa-topo">
+        {ausentes.length > 0 && (
+          <span aria-hidden className="pausa-avatares">
+            {ausentes.map((p) => <Avatar key={p.id} avatar={p.avatar} tamanho={32} />)}
+          </span>
+        )}
+        <div className="pausa-texto">
+          <div className="pausa-titulo">
+            <Icone nome="pausa" tamanho={16} traco={2.8} />
+            Partida pausada
+          </div>
+          <div className="fraco">{nomes} caiu. A mesa espera.</div>
+        </div>
       </div>
 
       {!liberou && (
-        <div className="pilha" style={{ gap: 6 }}>
-          <div style={{ height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.10)', overflow: 'hidden' }}>
-            <div style={{ width: `${fracao * 100}%`, height: '100%', background: 'var(--acento)' }} />
+        <div className="pilha pausa-espera">
+          <div className="pausa-barra">
+            <div style={{ width: `${fracao * 100}%` }} />
           </div>
           <p className="fraco">
             {souHost
@@ -65,7 +73,7 @@ export function Pausa({ retrato, eu, aoResolver }: {
       )}
 
       {liberou && souHost && (
-        <div className="pilha" style={{ gap: 8 }}>
+        <div className="pilha pausa-decisao">
           {/* Os botões dizem a CONSEQUÊNCIA, não o verbo. */}
           <button onClick={() => aoResolver('CONTINUAR_SEM')}>
             Seguir sem {nomes} — perde as vidas e sai

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LIMITS } from '@fdp/protocol';
 import { trickStanding, type Card, type TieRule } from '@fdp/rules';
 import { Carta } from './Carta';
+import { Icone } from './Icone';
 import type { PublicPlayer } from '../state/tipos';
 
 /**
@@ -84,7 +85,8 @@ export function Vaza({ jogadas, jogadores, regraEmpate, recolhendo, posicaoDe, e
             }}
           >
             <div style={{
-              borderRadius: 9,
+              // O raio acompanha o da carta (6 na pequena, 5 na mini) mais o anel.
+              borderRadius: 7,
               // Anel E rótulo: o destaque não pode depender só de cor (RNF-031).
               boxShadow: ganhando ? '0 0 0 2px #3fb98a, 0 4px 14px rgba(0,0,0,0.5)' : undefined,
               opacity: anulada ? 0.45 : 1,
@@ -100,37 +102,25 @@ export function Vaza({ jogadas, jogadores, regraEmpate, recolhendo, posicaoDe, e
                 `07` §2.4 que sobrou depois de o centro ficar apertado. */}
             <span
               aria-hidden
-              style={{
-                position: 'absolute', left: -4, bottom: -4,
-                width: 14, height: 14, borderRadius: '50%',
-                background: `var(--avatar-${jogador?.avatar.color ?? 'teal'})`,
-                display: 'grid', placeItems: 'center', fontSize: 8,
-                boxShadow: '0 0 0 2px var(--feltro-escuro)',
-              }}
+              className="vaza-dono"
+              style={{ background: `var(--avatar-${jogador?.avatar.color ?? 'teal'})` }}
             >
               {jogador?.avatar.emoji}
             </span>
-
+            {/* O selo dizia GANHA/LEVOU/ANULADA em 8 px — abaixo do piso de
+                leitura. O de quem ganha continua PALAVRA, em 11 px: é um só por
+                mão, e cabe. "ANULADA" em 11 px tem 52 px de largura sobre uma
+                carta de 30, e num empate são duas lado a lado: virou ✕, com a
+                carta apagada e a frase do empate logo abaixo da mesa dizendo o
+                resto. O rótulo acessível da carta carrega os dois casos. */}
             {ganhando && (
-              <span
-                aria-hidden
-                style={{
-                  position: 'absolute', right: -2, top: -7,
-                  fontSize: 8, letterSpacing: '.04em', fontWeight: 600,
-                  color: '#0b1f33', background: '#3fb98a',
-                  borderRadius: 4, padding: '1px 3px',
-                }}
-              >
+              <span aria-hidden className="vaza-selo vaza-selo--ganha">
                 {recolhendo ? 'LEVOU' : 'GANHA'}
               </span>
             )}
             {anulada && (
-              <span aria-hidden style={{
-                position: 'absolute', right: -2, top: -7,
-                fontSize: 8, fontWeight: 600, color: 'var(--texto)',
-                background: 'var(--superficie-2)', borderRadius: 4, padding: '1px 3px',
-              }}>
-                ANULADA
+              <span aria-hidden className="vaza-selo vaza-selo--anulada">
+                <Icone nome="fechar" tamanho={11} traco={3} />
               </span>
             )}
           </div>
