@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PublicPlayer } from '../state/tipos';
+import { Avatar } from './Avatar';
+import { Icone } from './Icone';
 
 /**
  * Quantos estão assistindo, e quem são.
@@ -46,56 +48,34 @@ export function Assistindo({ plateia }: { plateia: PublicPlayer[] }) {
   const rotulo = `${String(quantos)} ${quantos === 1 ? 'pessoa assistindo' : 'pessoas assistindo'}`;
 
   return (
-    <div ref={caixa} style={{ position: 'relative', display: 'flex' }}>
+    <div ref={caixa} className="assistindo">
       <button
-        className="fantasma"
+        className="sutil assistindo-botao"
         onClick={() => setAberto((v) => !v)}
-        onMouseEnter={() => setAberto(true)}
-        onMouseLeave={() => setAberto(false)}
+        // Passar o mouse abre; o DEDO, não. No toque o navegador simula um
+        // `mouseenter` logo antes do `click`: o primeiro abria, o segundo
+        // alternava de volta, e no celular a lista nunca aparecia (RF-088).
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setAberto(true); }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAberto(false); }}
         aria-expanded={aberto}
         aria-label={`${rotulo}. Toque para ver quem.`}
-        style={{
-          display: 'flex', gap: 4, alignItems: 'center',
-          fontSize: 11, color: 'var(--texto-fraco)',
-          minHeight: 'var(--toque)', padding: '0 6px',
-          background: 'transparent',
-        }}
       >
-        <span aria-hidden>👁</span>
-        <span aria-hidden style={{ fontVariantNumeric: 'tabular-nums' }}>{quantos}</span>
+        <Icone nome="olho" tamanho={18} />
+        <span aria-hidden className="numero">{quantos}</span>
       </button>
 
       {aberto && (
-        <div
-          role="list"
-          aria-label="Quem está assistindo"
-          style={{
-            position: 'absolute', top: '100%', right: 0, marginTop: 2,
-            minWidth: 140, maxWidth: 220, padding: '6px 8px',
-            borderRadius: 8, zIndex: 12,
-            background: 'var(--superficie-2)',
-            boxShadow: '0 6px 20px rgba(0,0,0,0.55), inset 0 0 0 1px var(--linha)',
-          }}
-        >
-          <div className="rotulo" style={{ fontSize: 9, marginBottom: 3 }}>assistindo</div>
+        <div role="list" aria-label="Quem está assistindo" className="assistindo-lista">
+          <div className="rotulo">assistindo</div>
           {plateia.map((p) => (
-            <div
-              key={p.id}
-              role="listitem"
-              style={{
-                fontSize: 12, display: 'flex', gap: 5, alignItems: 'center',
-                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-              }}
-            >
-              <span aria-hidden>{p.avatar.emoji}</span>
-              {p.nickname}
+            <div key={p.id} role="listitem" className="assistindo-pessoa">
+              <Avatar avatar={p.avatar} tamanho={22} />
+              <span className="assistindo-nome">{p.nickname}</span>
             </div>
           ))}
           {/* Diz o que a plateia PODE fazer, e não só quem é: é a informação
               que muda como se lê um palpite vindo do chat (RJ-159). */}
-          <div className="fraco" style={{ fontSize: 10, marginTop: 4, whiteSpace: 'normal' }}>
-            veem as cartas de todos
-          </div>
+          <div className="assistindo-nota">veem as cartas de todos</div>
         </div>
       )}
     </div>

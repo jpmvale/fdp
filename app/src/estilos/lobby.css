@@ -1,4 +1,763 @@
 /* Lobby, chat e os painéis de quem cuida da mesa.
  *
  * Ver a nota no topo de `mesa.css` sobre a divisão dos arquivos.
+ *
+ * Prefixos: `lobby-` (a tela), `jogador-` (`CartaoJogador`), `chat-`,
+ * `anfitriao-` e `assistindo-`. Os três últimos aparecem TAMBÉM dentro da
+ * partida — o chat e o painel do host na coluna lateral (`.mesa-lateral`), o
+ * contador de plateia no cabeçalho da mesa —, então nada aqui pode supor que
+ * está no lobby.
  */
+
+/* ---------------------------------------------------------------------------
+ * A tela.
+ * ------------------------------------------------------------------------- */
+
+/* Cresce até o pé da casca: com pouco conteúdo, a barra de ação (que empurra
+   com `margin-top: auto`) assenta no fundo da tela, onde está o polegar, e não
+   logo abaixo do último cartão com um palmo de vazio embaixo. */
+.lobby { flex: 1 0 auto; }
+
+/* Quem é rolado para a vista (pelo teclado, pelo `scrollIntoViewIfNeeded` da
+   suíte, pelo foco num campo) para ACIMA da barra grudada, e não atrás dela.
+   A medida é a da barra mais alta — motivo de duas linhas e dois botões
+   grandes — com folga. CA-144 clica em "Sentar um bot" logo depois de rolá-lo. */
+.lobby button,
+.lobby input { scroll-margin-bottom: 176px; }
+.lobby-barra button { scroll-margin-bottom: 0; }
+
+/* Cabeçalho de cartão: rótulo à esquerda, contagem ou recado à direita.
+   Centrado, e não na linha de base de `.entre`: à direita pode haver uma
+   etiqueta, que tem caixa própria e ficava 2 px acima do rótulo. */
+.lobby-cabeca { align-items: center; min-height: 22px; }
+
+/* ---------------------------------------------------------------------------
+ * O convite: o código como herói.
+ * ------------------------------------------------------------------------- */
+.lobby-convite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.lobby-copia { display: inline-flex; }
+.lobby-copia > .etiqueta { animation: lobby-surge var(--medio) var(--curva); }
+@keyframes lobby-surge {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* As casas do código: o mesmo desenho das casas de "Entrar com código" na
+   home (`.home-casa--cheia`), só que maiores — é a mesma peça vista do outro
+   lado do convite, e quem digitou um código reconhece o que está lendo. */
+.lobby-codigo {
+  display: flex;
+  gap: var(--e-2);
+}
+.lobby-letra {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--superficie-2);
+  border: 1px solid #3a4458;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  /* O código se lê em voz alta ("é K, de casa"): sem selecionar letra por
+     letra num toque longo, que a peça partida deixaria estranho. */
+  user-select: all;
+}
+/* Sozinho na mesa o código é o assunto da tela: maior, e a moldura no tom da
+   ação, casando com a borda do `.cartao--destaque` em volta. */
+.cartao--destaque .lobby-letra {
+  height: 64px;
+  font-size: 30px;
+  border-color: var(--acento-borda);
+}
+
+.lobby-convidar {
+  display: flex;
+  gap: var(--e-2);
+}
+.lobby-copiar { flex: 1 1 auto; min-width: 0; }
+
+/* Copiado: o botão vira verde por dois segundos, com o ✓ no lugar do elo.
+   Verde é acerto (o papel dele na paleta), e a etiqueta "link copiado" no
+   alto diz o mesmo em palavras — o tom não está sozinho (RNF-031).
+   `--tinta` sobre `--sucesso` chapado passa de 7:1. */
+button.lobby-copiar--feito,
+button.lobby-copiar--feito.fantasma {
+  background: var(--sucesso);
+  color: var(--tinta);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2px 0 rgba(18, 16, 29, 0.14),
+    0 8px 22px -10px rgba(63, 185, 138, 0.75);
+}
+@media (hover: hover) {
+  button.lobby-copiar--feito:hover:not(:disabled) { background: var(--sucesso); }
+}
+
+/* ---------------------------------------------------------------------------
+ * A mesa e a plateia: listas de gente.
+ * ------------------------------------------------------------------------- */
+.lobby-mesa,
+.lobby-plateia,
+.lobby-bots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.lobby-lista {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.lobby-linha {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+/* Um fio entre as linhas, e não um cartão por pessoa: oito cartões dentro de
+   um cartão eram moldura demais para o que é uma lista. */
+.lobby-linha + .lobby-linha { border-top: 1px solid var(--linha-suave); }
+
+/* As ações do host numa linha: quietas até o dedo ou o mouse chegarem. Têm o
+   alvo inteiro de 44 px (RF-021), mas o ícone é que dá o peso. */
+.lobby-calar,
+.lobby-tirar { color: var(--texto-fraco); }
+/* Encostados uns nos outros e na borda do cartão: o ícone de 18 no meio de 44
+   já deixa vão visual de sobra, e cada pixel devolvido vai para o NOME — que
+   é a prioridade da linha, acima das etiquetas e dos botões. O último sai
+   pela margem até o ícone alinhar com a borda do conteúdo. */
+.lobby-linha { gap: 0; }
+.lobby-linha > button:last-child { margin-right: -13px; }
+/* Calado: alto-falante cortado E o tom de perigo com fundo — o estado ligado
+   precisa ser visto de longe, e não só lido no ícone. */
+.lobby-calar[aria-pressed='true'] {
+  color: var(--vidas);
+  background: var(--perigo-suave);
+}
+@media (hover: hover) {
+  button.lobby-tirar:hover:not(:disabled) { color: var(--vidas); background: var(--perigo-suave); }
+}
+
+/* Os lugares vagos: a forma de uma cadeira vazia, na cor da linha. */
+.lobby-vagas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lobby-vaga {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: 1.5px dashed var(--linha);
+  color: var(--texto-apagado);
+}
+/* Sozinho, as vagas falam a língua do convite: o mesmo roxo da moldura lá em
+   cima liga "faltam estes lugares" a "é aqui que se chama gente". */
+.lobby:has(.lobby-convite.cartao--destaque) .lobby-vaga {
+  border-color: var(--acento-borda);
+  color: var(--acento-claro);
+  background: var(--acento-suave);
+}
+
+.lobby-rodape {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-1);
+  padding-top: var(--e-2);
+  border-top: 1px solid var(--linha-suave);
+}
+/* O ícone do botão alinha com a coluna dos avatares: o texto do botão `sutil`
+   não tem caixa visível, e o recuo do padding o deixava solto, 16 px para
+   dentro de tudo o que está acima. */
+.lobby-rodape > button.sutil {
+  padding: 0 var(--e-3);
+  margin-left: calc(-1 * var(--e-3));
+}
+
+.lobby-nota {
+  display: flex;
+  gap: var(--e-2);
+  align-items: flex-start;
+}
+.lobby-nota > svg { margin-top: 2px; color: var(--texto-apagado); }
+
+/* ---------------------------------------------------------------------------
+ * Jogar com bots.
+ * ------------------------------------------------------------------------- */
+.lobby-bots { container-type: inline-size; }
+
+/* Rótulo em 13: em 15, "Realista" não cabia nos ~70 px que sobram para cada
+   opção a 360 px. */
+.lobby-dificuldades > button { font-size: var(--t-pequeno); padding: 0 var(--e-1); }
+/* Abaixo disso as quatro numa fila cortariam "Realista" — é onde caem os
+   320 px e o zoom de 200%. Dois por dois, e cada opção volta a ter folga. */
+@container (max-width: 290px) {
+  .lobby-dificuldades {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Duas linhas reservadas onde alguma explicação quebra: elas têm uma ou duas,
+   e sem a reserva o botão de baixo pulava a cada toque numa dificuldade. Na
+   coluna do monitor todas cabem numa, e a reserva virava um buraco. */
+@container (max-width: 400px) {
+  .lobby-explica { min-height: calc(2 * 1.5em); }
+}
+
+.lobby-bots > button { width: 100%; }
+
+/* ---------------------------------------------------------------------------
+ * Atalhos: o que raramente se toca.
+ * ------------------------------------------------------------------------- */
+.lobby-atalhos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e-1);
+  padding-top: var(--e-1);
+}
+.lobby-atalhos > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 68px;
+  padding: var(--e-2) var(--e-1);
+  font-size: var(--t-pequeno);
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+/* Os ícones numa fila só, no alto: centrados na altura, o de "Trocar apelido
+   e cara" (duas linhas) subia acima dos outros dois. */
+.lobby-atalhos > button > svg { color: var(--texto-fraco); }
+
+/* ---------------------------------------------------------------------------
+ * A barra de ação.
+ *
+ * Gruda no pé da tela no celular: "Estou pronto" e "Começar a partida" ficam
+ * no alcance do polegar por mais que a lista e o chat cresçam. Fundo CHAPADO
+ * (o texto do motivo é medido contra ele) e um fio em cima, que é o que
+ * separa a barra do conteúdo que passa por baixo.
+ *
+ * Sangra até as bordas da tela: as margens negativas devolvem o recuo da
+ * casca, e o `padding` o repõe por dentro — incluindo a barra de gestos.
+ * ------------------------------------------------------------------------- */
+.lobby-barra {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: auto;
+  margin-left: calc(-1 * max(12px, env(safe-area-inset-left)));
+  margin-right: calc(-1 * max(12px, env(safe-area-inset-right)));
+  margin-bottom: calc(-16px - env(safe-area-inset-bottom));
+  padding:
+    var(--e-3)
+    max(12px, env(safe-area-inset-right))
+    calc(var(--e-3) + env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--superficie);
+  border-top: 1px solid var(--linha);
+  box-shadow: 0 -16px 32px -16px rgba(0, 0, 0, 0.7);
+}
+
+.lobby-motivo {
+  display: flex;
+  gap: var(--e-2);
+  align-items: flex-start;
+  font-size: var(--t-pequeno);
+  line-height: 1.4;
+  color: var(--texto-medio);
+}
+.lobby-motivo > svg { margin-top: 1px; color: var(--texto-fraco); }
+
+.lobby-acoes { display: flex; gap: var(--e-2); }
+.lobby-acoes > button { flex: 1 1 0; min-width: 0; }
+/* Duas ações (o host): o pronto do tamanho do que diz, e "Começar" com todo
+   o resto — é o rótulo mais comprido e a ação que encerra a tela. Metade e
+   metade, "Começar a partida" quebrava em duas linhas a 320 px. */
+.lobby-barra { container-type: inline-size; }
+.lobby-acoes--duas > button { padding: 0 var(--e-3); font-size: var(--t-corpo); }
+.lobby-acoes--duas > .lobby-pronto { flex: 0 1 auto; }
+.lobby-acoes--duas > .lobby-comecar { flex: 1 1 auto; }
+
+/* O pronto dado: verde quieto, e não mais roxo — o passo está feito, e o
+   botão fica disponível só para desfazer. Ícone, palavra e tom (RNF-031). */
+.lobby-pronto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+}
+button.lobby-pronto--dado {
+  background: var(--sucesso-suave);
+  color: var(--texto);
+  box-shadow: inset 0 0 0 1px var(--sucesso-borda);
+}
+button.lobby-pronto--dado > svg { color: var(--sucesso); }
+@media (hover: hover) {
+  button.lobby-pronto--dado:hover:not(:disabled) { background: rgba(63, 185, 138, 0.2); }
+}
+.lobby-pronto-texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  text-align: left;
+  min-width: 0;
+}
+/* O travessão fica no nome acessível ("Pronto — tocar para desmarcar"), mas
+   não no desenho: a dica desce para a linha de baixo, menor. */
+.lobby-pronto-traco {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lobby-pronto-dica {
+  font-size: var(--t-micro);
+  font-weight: 500;
+  color: var(--texto-medio);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Estreita demais para a dica ao lado de "Começar": ela sai do DESENHO e
+   continua no nome acessível ("Pronto — tocar para desmarcar"). O ✓, o verde
+   e o `aria-pressed` já dizem que o botão desfaz. */
+@container (max-width: 420px) {
+  .lobby-acoes--duas .lobby-pronto-dica {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* No monitor a barra não sangra: é uma peça do tamanho da coluna, presa ao
+   pé da janela como uma aba — cantos redondos em cima, nenhum embaixo. Um
+   fio de 1440 px com uma coluninha de botões no meio pareceria rodapé de
+   outro site; e solta no ar, a 16 px do pé, deixava o conteúdo que rola
+   aparecer por baixo dela. */
+@media (min-width: 900px) {
+  .lobby-barra {
+    margin-left: 0;
+    margin-right: 0;
+    padding: var(--e-3) var(--e-4) var(--e-4);
+    border: 1px solid var(--linha);
+    border-bottom: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    box-shadow: var(--sombra-1), 0 -20px 40px -20px rgba(0, 0, 0, 0.8);
+  }
+}
+/* O mesmo respiro que `.casca` ganha no monitor, devolvido. */
+@media (min-width: 900px) and (min-height: 640px) {
+  .lobby-barra { margin-bottom: -40px; }
+}
+
+/* Celular deitado: 360 px de altura não comportam uma barra de 130. Os
+   botões perdem o tamanho `grande` e o motivo encolhe o respiro. */
+@media (max-height: 480px) {
+  .lobby-barra { padding-top: var(--e-2); gap: 6px; }
+  .lobby-acoes > button.grande { min-height: var(--toque); border-radius: var(--r-md); }
+  .lobby button,
+  .lobby input { scroll-margin-bottom: 120px; }
+  .lobby-barra button { scroll-margin-bottom: 0; }
+}
+
+/* ---------------------------------------------------------------------------
+ * CartaoJogador: uma pessoa numa linha.
+ * ------------------------------------------------------------------------- */
+.jogador {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+}
+.jogador-corpo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.jogador-topo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-1);
+  min-width: 0;
+}
+.jogador-nome {
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A 320 px o respiro do cartão encolhe para 12: são 8 px a mais para o
+   apelido de 16 letras com os dois botões do host ao lado. */
+@media (max-width: 359px) {
+  .lobby > .cartao:not(.chat) { padding: var(--e-3); }
+}
+
+/* As etiquetas quebram de linha em vez de empurrar: com cinco delas (pronto,
+   host, você, bot, caiu) numa tela de 320, a segunda linha ainda cabe. */
+.jogador-marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1);
+}
+.jogador-marcas > .etiqueta { padding: 1px 6px; letter-spacing: 0.02em; }
+/* O "aguardando" é neutro, mas não pode sumir no fundo: um contorno tracejado
+   diz "ainda não" como forma, ao lado da palavra. */
+.jogador-marcas > .etiqueta:not([class*='etiqueta--']):not(:has(svg)) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--linha);
+}
+
+/* Na partida (não usado hoje pela mesa, que desenha assentos, mas o cartão
+   sabe se desenhar lá): a vez tem borda E seta (RF-026). */
+.jogador--vez {
+  padding-left: var(--e-2);
+  padding-right: var(--e-2);
+  border-radius: var(--r-md);
+  background: var(--acento-suave);
+  box-shadow: inset 0 0 0 1px var(--acento-borda);
+}
+.jogador-seta { color: var(--acento-claro); }
+.jogador--condenado { opacity: 0.55; }
+.jogador-placar {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-size: var(--t-pequeno);
+}
+.jogador-aposta { color: var(--texto-apagado); }
+
+/* ---------------------------------------------------------------------------
+ * Painéis que abrem e fecham: o chat e o do host.
+ *
+ * O cabeçalho é o próprio botão, de ponta a ponta do cartão. É `sutil`, para
+ * não herdar o roxo e o brilho do botão cru — um cabeçalho de painel não é a
+ * ação principal de tela nenhuma.
+ * ------------------------------------------------------------------------- */
+.chat,
+.anfitriao {
+  padding: 0;
+  overflow: hidden;
+}
+
+button.chat-alternar,
+button.anfitriao-alternar {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: 0 var(--e-3) 0 var(--respiro);
+  border-radius: 0;
+  text-align: left;
+  color: var(--texto-fraco);
+}
+/* O cartão recorta o que passa da borda: o anel de foco vai para dentro. */
+.chat-alternar:focus-visible,
+.anfitriao-alternar:focus-visible { outline-offset: -3px; }
+.chat-titulo,
+.anfitriao-titulo { flex: 1 1 auto; min-width: 0; color: var(--texto-medio); }
+.chat-seta,
+.anfitriao-seta { color: var(--texto-apagado); }
+.anfitriao-coroa { color: var(--ouro); }
+
+.chat-novas {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--r-pilula);
+  background: var(--acento);
+  color: var(--tinta);
+  font-size: var(--t-micro);
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.chat-corpo,
+.anfitriao-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--respiro) var(--respiro);
+  border-top: 1px solid var(--linha-suave);
+}
+
+/* ---------------------------------------------------------------------------
+ * O chat.
+ * ------------------------------------------------------------------------- */
+
+/* Altura limitada e rolagem própria: a conversa cresce para dentro, e não
+   empurra a tela. `dvh` no teto para o celular deitado, onde 300 px seriam a
+   tela inteira. `contain`: chegar ao fim da lista não rola a página. */
+.chat-lista {
+  max-height: min(300px, 42dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+  /* O alvo de 44 px dos botões do primeiro grupo passa 10 px acima do nome
+     (ver `.chat-acao`): sem esta folga a lista o cortava. */
+  padding: 10px 2px 2px;
+  margin-top: -10px;
+  scrollbar-width: thin;
+}
+
+.chat-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-4) 0 var(--e-3);
+  text-align: center;
+}
+.chat-vazio-icone {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--vidro-2);
+  color: var(--texto-apagado);
+}
+
+.chat-grupo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.chat-grupo--meu { align-items: flex-end; }
+
+.chat-autor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 2px;
+}
+.chat-grupo--meu > .chat-autor { flex-direction: row-reverse; }
+.chat-nome {
+  min-width: 0;
+  font-size: var(--t-pequeno);
+  font-weight: 600;
+  color: var(--texto-medio);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-grupo--meu .chat-nome { color: var(--acento-claro); }
+
+/* Alvo de 44 px (RF-021) com ícone de 16; a margem negativa deixa o alvo
+   passar da linha do nome sem engordá-la. Botão cru seria roxo com brilho:
+   aqui ele não tem fundo nenhum até o toque. */
+button.chat-acao {
+  width: var(--toque);
+  height: var(--toque);
+  min-height: var(--toque);
+  margin: -10px -8px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: transparent;
+  box-shadow: none;
+  color: var(--texto-apagado);
+  border-radius: var(--r-md);
+}
+.chat-acao + .chat-acao { margin-left: -4px; }
+.chat-acao[aria-pressed='true'] { color: var(--texto-medio); }
+.chat-acao--calar[aria-pressed='true'] { color: var(--vidas); }
+@media (hover: hover) {
+  button.chat-acao:hover:not(:disabled) { background: var(--vidro-2); color: var(--texto); }
+}
+
+/* A bolha. Chapada (o texto é medido contra ela), com a ponta para o lado de
+   quem falou: as minhas à direita, com a ponta do outro lado — posição e
+   forma dizem "fui eu", e o tom roxo só confirma (RNF-031). */
+.chat-bolha {
+  display: block;
+  max-width: 88%;
+  padding: 7px 12px;
+  border-radius: 4px 14px 14px 4px;
+  background: var(--superficie-2);
+  color: var(--texto);
+  font-size: var(--t-corpo);
+  line-height: 1.4;
+  /* "kkkkkkkkkkkkkkkkkkk" sem espaço nenhum quebra onde der, em vez de
+     abrir rolagem lateral na lista (RF-020). */
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.chat-grupo > .chat-bolha:last-child { border-bottom-left-radius: 14px; }
+.chat-grupo--meu > .chat-bolha {
+  border-radius: 14px 4px 4px 14px;
+  background: var(--acento-suave);
+  box-shadow: inset 0 0 0 1px var(--acento-borda);
+}
+.chat-grupo--meu > .chat-bolha:last-child { border-bottom-right-radius: 14px; }
+
+.chat-escondida {
+  display: block;
+  padding: 5px 12px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--linha);
+  color: var(--texto-apagado);
+  font-size: var(--t-pequeno);
+  font-style: italic;
+}
+
+.chat-campo {
+  display: flex;
+  gap: var(--e-2);
+  align-items: stretch;
+}
+.chat-campo > input { flex: 1 1 auto; min-width: 0; }
+button.chat-enviar {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+}
+/* Silenciado: o campo é outra superfície, tracejada, e o aviso mora no
+   próprio placeholder — no lugar onde a pessoa tentaria escrever. */
+.chat-campo > input:disabled {
+  cursor: not-allowed;
+  background: transparent;
+  border-style: dashed;
+  /* Em 16 o aviso ("O host silenciou você nesta mesa") era cortado a 360 px.
+     Os 16 só existem para o iPhone não dar zoom ao focar — e campo
+     desligado não recebe foco. */
+  padding: 0 var(--e-3);
+  font-size: var(--t-pequeno);
+  text-overflow: ellipsis;
+}
+.chat-contagem {
+  align-self: flex-end;
+  margin-top: calc(-1 * var(--e-2));
+  font-size: var(--t-micro);
+}
+
+/* ---------------------------------------------------------------------------
+ * O painel do host na partida.
+ * ------------------------------------------------------------------------- */
+.anfitriao-corpo { gap: var(--e-1); }
+.anfitriao-linha {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--toque);
+}
+.anfitriao-linha + .anfitriao-linha { border-top: 1px solid var(--linha-suave); padding-top: var(--e-1); }
+.anfitriao-nome {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.anfitriao-confirma {
+  padding: 0 var(--e-3);
+  font-size: var(--t-pequeno);
+  flex: 0 0 auto;
+}
+.anfitriao-tirar { color: var(--texto-fraco); }
+@media (hover: hover) {
+  button.anfitriao-tirar:hover:not(:disabled) { color: var(--vidas); background: var(--perigo-suave); }
+}
+.anfitriao-nota { margin-top: var(--e-2); }
+
+/* ---------------------------------------------------------------------------
+ * O contador de plateia, no cabeçalho da mesa.
+ * ------------------------------------------------------------------------- */
+.assistindo {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+}
+button.assistindo-botao {
+  min-width: var(--toque);
+  padding: 0 var(--e-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--texto-fraco);
+  font-size: var(--t-pequeno);
+}
+.assistindo-botao > .numero { font-weight: 600; color: var(--texto-medio); }
+.assistindo-botao[aria-expanded='true'] { background: var(--vidro-2); }
+
+.assistindo-lista {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 12;
+  margin-top: var(--e-1);
+  min-width: 180px;
+  max-width: min(240px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px var(--e-3) var(--e-3);
+  border-radius: var(--r-md);
+  background: var(--superficie-2);
+  border: 1px solid #3a4458;
+  box-shadow: var(--sombra-2);
+  animation: lobby-surge var(--rapido) var(--curva);
+}
+.assistindo-pessoa {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-width: 0;
+}
+.assistindo-nome {
+  min-width: 0;
+  font-size: var(--t-pequeno);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.assistindo-nota {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--linha-suave);
+  font-size: var(--t-micro);
+  color: var(--texto-fraco);
+}

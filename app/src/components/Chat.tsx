@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LIMITS } from '@fdp/protocol';
 import type { ChatMessage } from '../state/tipos';
+import { Icone } from './Icone';
 
 /**
  * Chat da mesa (RF-017).
@@ -83,137 +84,144 @@ export function Chat({
     setEmEspera(true);
   };
 
+  /**
+   * Falas seguidas da mesma pessoa viram um grupo só: o nome aparece uma vez,
+   * e os botões de esconder e de calar também — eles agem sobre a PESSOA, e
+   * repeti-los a cada linha punha dois alvos de toque em cima de cada frase.
+   *
+   * `nickname` e `spectator` entram na chave porque vêm congelados em cada
+   * mensagem: quem troca de apelido ou senta à mesa no meio da conversa abre
+   * um grupo novo, e o que foi dito antes continua assinado como foi dito.
+   */
+  const grupos: {
+    chave: string; playerId: string; nickname: string; spectator: boolean; falas: ChatMessage[];
+  }[] = [];
+  for (const m of mensagens) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.playerId === m.playerId && ultimo.nickname === m.nickname
+      && ultimo.spectator === Boolean(m.spectator)) {
+      ultimo.falas.push(m);
+    } else {
+      grupos.push({
+        chave: m.id, playerId: m.playerId, nickname: m.nickname,
+        spectator: Boolean(m.spectator), falas: [m],
+      });
+    }
+  }
+
   return (
-    <div className="cartao" style={{ padding: aberto ? 12 : '2px 12px' }}>
+    <div className={aberto ? 'cartao chat chat--aberto' : 'cartao chat'}>
+      {/* `sutil`: o botão cru tem fundo roxo e brilho, e um cabeçalho de
+          painel não é a ação principal de tela nenhuma. */}
       <button
+        className="sutil chat-alternar"
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
-        style={{
-          background: 'transparent', color: 'inherit', padding: 0,
-          width: '100%', minHeight: 'var(--toque)', display: 'flex',
-          gap: 8, alignItems: 'center', fontWeight: 400,
-        }}
       >
-        <span aria-hidden>💬</span>
-        <span className="rotulo" style={{ flex: 1, textAlign: 'left' }}>chat da mesa</span>
+        <Icone nome="chat" tamanho={18} />
+        <span className="rotulo chat-titulo">chat da mesa</span>
         {naoLidas > 0 && (
           <span
             // `role`: sem ele a ARIA proíbe o rótulo num `<span>`, e o leitor
             // de tela lê só o número solto. Mesma armadilha do assento.
             role="img"
             aria-label={`${naoLidas} ${naoLidas === 1 ? 'mensagem nova' : 'mensagens novas'}`}
-            style={{
-              fontSize: 11, minWidth: 20, padding: '1px 6px', borderRadius: 10,
-              background: 'var(--acento)', color: '#12101d', fontWeight: 600,
-            }}
+            className="chat-novas numero"
           >
             {naoLidas}
           </span>
         )}
-        <span aria-hidden style={{ color: 'var(--texto-apagado)' }}>{aberto ? '⌃' : '⌄'}</span>
+        <Icone nome={aberto ? 'cima' : 'baixo'} tamanho={18} className="chat-seta" />
       </button>
 
       {aberto && (
-        <div className="pilha" style={{ gap: 8, marginTop: 10 }}>
-          <div
-            role="log"
-            aria-label="Mensagens da mesa"
-            style={{
-              maxHeight: 180, overflowY: 'auto', display: 'flex',
-              flexDirection: 'column', gap: 6, padding: '2px 0',
-            }}
-          >
+        <div className="chat-corpo">
+          <div role="log" aria-label="Mensagens da mesa" className="chat-lista">
             {mensagens.length === 0 ? (
-              <p className="fraco" style={{ textAlign: 'center', padding: '12px 0' }}>
-                Ninguém falou nada ainda.
-              </p>
+              <div className="chat-vazio">
+                <span className="chat-vazio-icone"><Icone nome="chat" tamanho={22} /></span>
+                <p className="fraco">Ninguém falou nada ainda.</p>
+              </div>
             ) : (
-              mensagens.map((m) => (
-                <div key={m.id} style={{ fontSize: 13, lineHeight: 1.45 }}>
-                  {/* A mensagem silenciada não SOME: vira uma linha apagada com
-                      o nome de quem falou e um caminho de volta.
+              grupos.map((g) => {
+                const minha = g.playerId === eu;
+                const escondida = mudos?.has(g.playerId) ?? false;
+                const calado = silenciados?.has(g.playerId) ?? false;
+                return (
+                  // As minhas falas vão para a DIREITA, com a ponta da bolha
+                  // do outro lado: posição e forma, e não só o tom roxo, é
+                  // que dizem "isto fui eu" (RNF-031).
+                  <div key={g.chave} className={minha ? 'chat-grupo chat-grupo--meu' : 'chat-grupo'}>
+                    <div className="chat-autor">
+                      <span className="chat-nome">{g.nickname}</span>
+                      {/* Quem assiste vê a mão de todo mundo (RJ-159). "Joga o 3 de
+                          paus" dito de dentro da mesa é palpite; dito de fora é
+                          outra coisa, e quem lê precisa poder distinguir. */}
+                      {g.spectator && (
+                        <span className="etiqueta" title="assistindo — vê as cartas de todo mundo">
+                          <Icone nome="olho" tamanho={12} traco={2.25} />
+                          assiste
+                        </span>
+                      )}
+                      {/* Os botões têm 44 px de alvo (RF-021) e um ícone de 16:
+                          a margem negativa de `.chat-acao` deixa o alvo passar
+                          da linha do nome sem engordá-la. Não se atropelam
+                          porque há um par por GRUPO, e todo grupo tem ao menos
+                          uma bolha entre um cabeçalho e o seguinte. */}
+                      {/* Todo mundo pode calar para si. Não é privilégio: não
+                          decide nada sobre ninguém. */}
+                      {!minha && aoAlternarMudo && (
+                        <button
+                          className="chat-acao"
+                          aria-pressed={escondida}
+                          aria-label={escondida
+                            ? `Voltar a ver as mensagens de ${g.nickname}`
+                            : `Não ver mais as mensagens de ${g.nickname}`}
+                          onClick={() => aoAlternarMudo(g.playerId)}
+                        >
+                          <Icone nome={escondida ? 'olhoCortado' : 'olho'} tamanho={16} />
+                        </button>
+                      )}
+                      {/* RF-095. Aqui, e não numa lista de gente à parte: você
+                          vê a mensagem que incomoda e cala o autor no mesmo lugar,
+                          sem procurar quem é numa segunda tela. */}
+                      {souHost && !minha && aoSilenciar && (
+                        <button
+                          className="chat-acao chat-acao--calar"
+                          aria-pressed={calado}
+                          aria-label={calado
+                            ? `Devolver a voz a ${g.nickname}`
+                            : `Silenciar ${g.nickname}`}
+                          onClick={() => aoSilenciar(g.playerId, !calado)}
+                        >
+                          <Icone nome={calado ? 'somMudo' : 'som'} tamanho={16} />
+                        </button>
+                      )}
+                    </div>
 
-                      Apagar a linha inteira faria a conversa dos outros ficar
-                      cheia de buracos — alguém responde a algo que você não vê,
-                      e a mesa parece quebrada. E deixaria você sem como
-                      desfazer, porque não haveria onde clicar. */}
-                  <span style={{
-                    fontWeight: 600,
-                    color: m.playerId === eu ? 'var(--acento-claro)' : 'var(--texto-medio)',
-                  }}>
-                    {m.nickname}
-                  </span>
-                  {/* Quem assiste vê a mão de todo mundo (RJ-159). "Joga o 3 de
-                      paus" dito de dentro da mesa é palpite; dito de fora é
-                      outra coisa, e quem lê precisa poder distinguir. */}
-                  {/* RF-095. Aqui, e não numa lista de gente à parte: você
-                      vê a mensagem que incomoda e cala o autor no mesmo lugar,
-                      sem procurar quem é numa segunda tela. */}
-                  {/* Todo mundo pode calar para si. Não é privilégio: não
-                      decide nada sobre ninguém. */}
-                  {m.playerId !== eu && aoAlternarMudo && (
-                    <button
-                      className="fantasma"
-                      aria-pressed={mudos?.has(m.playerId) ?? false}
-                      aria-label={mudos?.has(m.playerId)
-                        ? `Voltar a ver as mensagens de ${m.nickname}`
-                        : `Não ver mais as mensagens de ${m.nickname}`}
-                      onClick={() => aoAlternarMudo(m.playerId)}
-                      style={{
-                        all: 'unset', cursor: 'pointer', marginLeft: 5,
-                        fontSize: 10, verticalAlign: 'middle',
-                        opacity: mudos?.has(m.playerId) ? 1 : 0.45,
-                      }}
-                    >
-                      {mudos?.has(m.playerId) ? '🙈' : '👁'}
-                    </button>
-                  )}
-                  {souHost && m.playerId !== eu && aoSilenciar && (
-                    <button
-                      className="fantasma"
-                      aria-pressed={silenciados?.has(m.playerId) ?? false}
-                      aria-label={silenciados?.has(m.playerId)
-                        ? `Devolver a voz a ${m.nickname}`
-                        : `Silenciar ${m.nickname}`}
-                      onClick={() => aoSilenciar(m.playerId, !(silenciados?.has(m.playerId) ?? false))}
-                      style={{
-                        all: 'unset', cursor: 'pointer', marginLeft: 5,
-                        fontSize: 10, verticalAlign: 'middle',
-                        opacity: silenciados?.has(m.playerId) ? 1 : 0.45,
-                      }}
-                    >
-                      {silenciados?.has(m.playerId) ? '🔇' : '🔈'}
-                    </button>
-                  )}
-                  {m.spectator && (
-                    <span
-                      title="assistindo — vê as cartas de todo mundo"
-                      style={{
-                        marginLeft: 5, fontSize: 9, padding: '0 4px',
-                        borderRadius: 4, verticalAlign: 'middle',
-                        background: 'var(--superficie-2)', color: 'var(--texto-fraco)',
-                        boxShadow: 'inset 0 0 0 1px var(--linha)',
-                      }}
-                    >
-                      assiste
-                    </span>
-                  )}
-                  <span style={{ color: 'var(--texto-apagado)' }}> · </span>
-                  {/* `text` entra como filho, nunca como HTML (CA-340). */}
-                  {mudos?.has(m.playerId) ? (
-                    <span className="fraco" style={{ fontStyle: 'italic' }}>
-                      mensagem escondida
-                    </span>
-                  ) : (
-                    <span style={{ wordBreak: 'break-word' }}>{m.text}</span>
-                  )}
-                </div>
-              ))
+                    {g.falas.map((m) => (
+                      /* A mensagem silenciada não SOME: vira uma linha apagada com
+                         o nome de quem falou e um caminho de volta.
+
+                         Apagar a linha inteira faria a conversa dos outros ficar
+                         cheia de buracos — alguém responde a algo que você não vê,
+                         e a mesa parece quebrada. E deixaria você sem como
+                         desfazer, porque não haveria onde clicar. */
+                      escondida ? (
+                        <span key={m.id} className="chat-escondida">mensagem escondida</span>
+                      ) : (
+                        /* `text` entra como filho, nunca como HTML (CA-340). */
+                        <span key={m.id} className="chat-bolha">{m.text}</span>
+                      )
+                    ))}
+                  </div>
+                );
+              })
             )}
             <div ref={fim} />
           </div>
 
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="chat-campo">
             <input
               value={texto}
               disabled={estouSilenciado}
@@ -226,22 +234,25 @@ export function Chat({
                 ? 'O host silenciou você nesta mesa'
                 : 'Escreva para a mesa'}
               aria-label="Mensagem para a mesa"
-              style={{ flex: 1 }}
             />
+            {/* Só o ícone: a palavra "Enviar" custava 64 px de um campo que em
+                360 já é curto, e o aviso de quem foi silenciado não cabia nele.
+                Calado, o ícone vira o alto-falante cortado — o botão desligado
+                diz o porquê em vez de só ficar cinza. */}
             <button
+              className="so-icone chat-enviar"
               onClick={enviar}
               disabled={!podeEnviar || estouSilenciado}
               aria-label={emEspera ? 'Espere um segundo para enviar de novo' : 'Enviar mensagem'}
-              style={{ minWidth: 64 }}
             >
-              Enviar
+              <Icone nome={estouSilenciado ? 'somMudo' : 'enviar'} />
             </button>
           </div>
 
           {/* Só perto do teto: contador sempre visível é ruído em 99% das
               mensagens, e a régua só interessa a quem está encostando nela. */}
           {limpo.length > LIMITS.chatTextMax - 40 && (
-            <span className="fraco" style={{ textAlign: 'right' }}>
+            <span className="fraco numero chat-contagem">
               {limpo.length} de {LIMITS.chatTextMax}
             </span>
           )}

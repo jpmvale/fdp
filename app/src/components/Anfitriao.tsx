@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Avatar } from './Avatar';
+import { Icone } from './Icone';
 import type { PublicPlayer } from '../state/tipos';
 
 /**
@@ -32,52 +33,52 @@ export function Anfitriao({ jogadores, eu, souHost, aoExpulsar }: {
   if (alvos.length === 0) return null;
 
   return (
-    <div className="cartao pilha" style={{ gap: 6 }}>
+    <div className={aberto ? 'cartao anfitriao anfitriao--aberto' : 'cartao anfitriao'}>
+      {/* A coroa dourada é a marca do host no produto inteiro (`07` §2.3): o
+          painel que só ele vê abre com ela. */}
       <button
-        className="fantasma"
+        className="sutil anfitriao-alternar"
         onClick={() => { setAberto(!aberto); setConfirmando(null); }}
         aria-expanded={aberto}
-        style={{ justifyContent: 'space-between', display: 'flex', width: '100%' }}
       >
-        <span className="rotulo">a mesa é sua</span>
-        <span aria-hidden="true">{aberto ? '▾' : '▸'}</span>
+        <Icone nome="coroa" tamanho={18} className="anfitriao-coroa" />
+        <span className="rotulo anfitriao-titulo">a mesa é sua</span>
+        <Icone nome={aberto ? 'cima' : 'baixo'} tamanho={18} className="anfitriao-seta" />
       </button>
 
       {aberto && (
-        <>
+        <div className="anfitriao-corpo">
           {alvos.map((p) => (
-            <div key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Avatar avatar={p.avatar} tamanho={22} />
-              <span style={{ flex: 1, fontSize: 13 }}>{p.nickname}</span>
+            <div key={p.id} className="anfitriao-linha">
+              <Avatar avatar={p.avatar} tamanho={28} />
+              <span className="anfitriao-nome">{p.nickname}</span>
               {confirmando === p.id ? (
                 <>
                   <button
+                    className="perigo anfitriao-confirma"
                     onClick={() => { aoExpulsar(p.id); setConfirmando(null); }}
-                    style={{ fontSize: 12, padding: '4px 8px' }}
                   >
                     expulsar
                   </button>
                   <button
-                    className="fantasma"
+                    className="fantasma anfitriao-confirma"
                     onClick={() => setConfirmando(null)}
-                    style={{ fontSize: 12, padding: '4px 8px' }}
                   >
                     não
                   </button>
                 </>
               ) : (
                 <button
-                  className="fantasma"
+                  className="sutil so-icone anfitriao-tirar"
                   aria-label={`Expulsar ${p.nickname}`}
                   onClick={() => setConfirmando(p.id)}
-                  style={{ minWidth: 44, padding: 0 }}
                 >
-                  ✕
+                  <Icone nome="fechar" tamanho={18} />
                 </button>
               )}
             </div>
           ))}
-          <p className="fraco" style={{ fontSize: 11 }}>
+          <p className="fraco anfitriao-nota">
             {/* Dizer o que acontece ANTES de acontecer. O host não deve
                 descobrir que a rodada continua depois de já ter expulsado
                 alguém — e "a rodada não recomeça" é a diferença entre uma
@@ -85,7 +86,7 @@ export function Anfitriao({ jogadores, eu, souHost, aoExpulsar }: {
             Um bot assume a mão, a aposta e as vidas de quem sair, e a rodada
             continua. Quem for expulso não volta nesta sala.
           </p>
-        </>
+        </div>
       )}
     </div>
   );
