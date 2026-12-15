@@ -3,6 +3,7 @@ import { criarConta, ErroApi, sairDaConta } from '../net/sessao';
 import { mensagemDeConta, SENHA_MINIMA } from '../net/erroDeConta';
 import { Folha } from '../components/Folha';
 import { CampoSenha } from '../components/CampoSenha';
+import { Icone } from '../components/Icone';
 
 /**
  * Criar conta, em tela própria.
@@ -57,98 +58,128 @@ export function CriarConta({ aoFechar, aoVoltarParaEntrar, aoCriada }: {
   }
 
   return (
-    <Folha rotulo="Criar conta" aoFechar={aoFechar} cabecalho={<b style={{ fontSize: 15 }}>Criar conta</b>}>
-      <p className="fraco" style={{ fontSize: 13 }}>
-        Conta guarda seu apelido, seu avatar e o histórico das suas partidas.
-        Para jogar não precisa: o link entra direto.
-      </p>
+    <Folha rotulo="Criar conta" aoFechar={aoFechar} cabecalho={<h2 className="conta-titulo">Criar conta</h2>}>
+      <div className="conta">
+        <p className="fraco">
+          Conta guarda seu apelido, seu avatar e o histórico das suas partidas.
+          Para jogar não precisa: o link entra direto.
+        </p>
 
-      <div className="pilha" style={{ gap: 10 }}>
-        <label className="pilha" style={{ gap: 4 }}>
-          <span className="rotulo">apelido</span>
-          <input
-            value={apelido}
-            onChange={(e) => setApelido(e.target.value)}
-            maxLength={16}
-            autoComplete="nickname"
+        <div className="conta-campos">
+          <label className="campo">
+            <span className="rotulo">apelido</span>
+            <input
+              value={apelido}
+              onChange={(e) => setApelido(e.target.value)}
+              maxLength={16}
+              autoComplete="nickname"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
+            />
+          </label>
+
+          <label className="campo">
+            <span className="rotulo">e-mail</span>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
+            />
+          </label>
+
+          <CampoSenha
+            rotulo="senha"
+            valor={senha}
+            aoMudar={setSenha}
+            autoComplete="new-password"
+            ajuda={
+              // Comprimento, e só. Exigir maiúscula e símbolo produz senha pior —
+              // leva a `Senha@123` — e é o que o NIST desaconselha desde 2017.
+              //
+              // A barra desenha a mesma conta que a frase faz ("faltam N"): é
+              // decoração, e por isso `aria-hidden`. Quem diz é o texto.
+              <>
+                <span
+                  aria-hidden
+                  className={curta ? 'campo-medidor' : 'campo-medidor campo-medidor--ok'}
+                  style={{ '--cheio': Math.min(1, senha.length / SENHA_MINIMA) } as React.CSSProperties}
+                >
+                  <span />
+                </span>
+                <span className={curta ? 'campo-ajuda' : 'campo-ajuda campo-ajuda--ok'}>
+                  {!curta && <Icone nome="check" tamanho={16} traco={2} />}
+                  {curta
+                    ? `pelo menos ${SENHA_MINIMA} caracteres — faltam ${SENHA_MINIMA - senha.length}`
+                    : 'boa'}
+                </span>
+              </>
+            }
           />
-        </label>
 
-        <label className="pilha" style={{ gap: 4 }}>
-          <span className="rotulo">e-mail</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            inputMode="email"
+          <CampoSenha
+            rotulo="repita a senha"
+            valor={confirmacao}
+            aoMudar={setConfirmacao}
+            autoComplete="new-password"
+            invalido={diverge}
+            aoEnter={() => void enviar()}
+            ajuda={
+              diverge
+                ? (
+                  <span className="campo-ajuda campo-ajuda--erro">
+                    <Icone nome="alerta" tamanho={16} traco={2} />
+                    As duas senhas não são iguais.
+                  </span>
+                )
+                : undefined
+            }
           />
-        </label>
+        </div>
 
-        <CampoSenha
-          rotulo="senha"
-          valor={senha}
-          aoMudar={setSenha}
-          autoComplete="new-password"
-          ajuda={
-            // Comprimento, e só. Exigir maiúscula e símbolo produz senha pior —
-            // leva a `Senha@123` — e é o que o NIST desaconselha desde 2017.
-            <span className="fraco" style={{ fontSize: 11 }}>
-              {curta
-                ? `pelo menos ${SENHA_MINIMA} caracteres — faltam ${SENHA_MINIMA - senha.length}`
-                : 'boa'}
-            </span>
-          }
-        />
+        {/* Não é rodapé jurídico. Sem confirmação de e-mail (D-5) não existe
+            "esqueci minha senha", e quem descobrir isso depois perde a conta e o
+            histórico junto. Fica ACIMA do botão, onde ainda dá para mudar de
+            ideia e entrar pelo Google. */}
+        <div className="recado recado--perigo">
+          <Icone nome="alerta" tamanho={18} className="conta-icone-perigo" />
+          <p>
+            <b>Ainda não dá para recuperar a senha por e-mail.</b> Se esquecer, a
+            conta e o histórico se perdem — guarde num gerenciador de senhas, ou
+            entre pelo Google ou GitHub, que nunca ficam sem acesso.
+          </p>
+        </div>
 
-        <CampoSenha
-          rotulo="repita a senha"
-          valor={confirmacao}
-          aoMudar={setConfirmacao}
-          autoComplete="new-password"
-          invalido={diverge}
-          aoEnter={() => void enviar()}
-          ajuda={
-            diverge
-              ? <span style={{ color: 'var(--vidas)', fontSize: 11 }}>As duas senhas não são iguais.</span>
-              : undefined
-          }
-        />
-      </div>
+        {erro && (
+          <p role="alert" className="recado recado--perigo">
+            <Icone nome="alerta" tamanho={18} className="conta-icone-perigo" />
+            <span>{erro}</span>
+          </p>
+        )}
 
-      {/* Não é rodapé jurídico. Sem confirmação de e-mail (D-5) não existe
-          "esqueci minha senha", e quem descobrir isso depois perde a conta e o
-          histórico junto. Fica ACIMA do botão, onde ainda dá para mudar de
-          ideia e entrar pelo Google. */}
-      <p style={{
-        fontSize: 12, padding: '10px 12px', borderRadius: 'var(--r-md)',
-        background: 'rgba(239,77,90,0.10)', boxShadow: 'inset 0 0 0 1px rgba(239,77,90,0.4)',
-      }}>
-        <b>Ainda não dá para recuperar a senha por e-mail.</b> Se esquecer, a
-        conta e o histórico se perdem — guarde num gerenciador de senhas, ou
-        entre pelo Google ou GitHub, que nunca ficam sem acesso.
-      </p>
-
-      {erro && <p role="alert" style={{ color: 'var(--vidas)', fontSize: 13 }}>{erro}</p>}
-
-      <button disabled={!podeEnviar || ocupado} onClick={() => void enviar()}>
-        {ocupado ? 'Criando…' : 'Criar conta'}
-      </button>
-
-      <p style={{ textAlign: 'center', fontSize: 13 }}>
-        <span className="fraco">Já tem conta? </span>
         <button
-          className="fantasma"
-          onClick={aoVoltarParaEntrar}
-          style={{
-            background: 'transparent', boxShadow: 'none', padding: '0 4px',
-            minHeight: 'var(--toque)', color: 'var(--acento-claro)',
-            textDecoration: 'underline', width: 'auto', display: 'inline',
-          }}
+          className="grande com-icone"
+          disabled={!podeEnviar || ocupado}
+          aria-busy={ocupado || undefined}
+          onClick={() => void enviar()}
         >
-          Entrar
+          {ocupado && <Icone nome="recarregar" tamanho={18} className="entrada-gira" />}
+          {ocupado ? 'Criando…' : 'Criar conta'}
         </button>
-      </p>
+
+        <div className="conta-pe">
+          <p className="conta-troca">
+            <span className="fraco">Já tem conta? </span>
+            <button className="elo" onClick={aoVoltarParaEntrar}>Entrar</button>
+          </p>
+        </div>
+      </div>
     </Folha>
   );
 }

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { Icone } from './Icone';
 
 /**
  * Campo de senha com alternador de visibilidade.
@@ -26,9 +27,9 @@ export function CampoSenha({
   const id = useId();
 
   return (
-    <div className="pilha" style={{ gap: 4 }}>
+    <div className="campo">
       <label className="rotulo" htmlFor={id}>{rotulo}</label>
-      <div style={{ position: 'relative', display: 'flex' }}>
+      <div className="campo-senha">
         <input
           id={id}
           type={visivel ? 'text' : 'password'}
@@ -36,9 +37,14 @@ export function CampoSenha({
           onChange={(e) => aoMudar(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && aoEnter) aoEnter(); }}
           autoComplete={autoComplete}
+          // Com a senha à mostra o campo vira `text`, e o teclado do celular
+          // voltaria a corrigir e a pôr maiúscula no começo — numa senha.
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          // "Ir" só onde o Enter envia; nos outros o teclado oferece "seguinte".
+          enterKeyHint={aoEnter ? 'go' : 'next'}
           aria-invalid={invalido ?? undefined}
-          // Espaço para o botão não cobrir o que se digita.
-          style={{ flex: 1, paddingRight: 52 }}
         />
         <button
           type="button"
@@ -47,41 +53,14 @@ export function CampoSenha({
           // precisa saber se a senha está à mostra antes de decidir mostrar.
           aria-label={visivel ? 'Esconder a senha' : 'Mostrar a senha'}
           aria-pressed={visivel}
-          className="fantasma"
-          style={{
-            position: 'absolute', right: 4, top: 4, bottom: 4,
-            width: 44, minWidth: 44, minHeight: 0, padding: 0,
-            background: 'transparent', boxShadow: 'none',
-            display: 'grid', placeItems: 'center',
-          }}
+          className="sutil so-icone campo-olho"
         >
-          {visivel ? <OlhoFechado /> : <OlhoAberto />}
+          {/* O ícone mostra o que o TOQUE faz, como o rótulo: olho para
+              mostrar, olho cortado para esconder. */}
+          <Icone nome={visivel ? 'olhoCortado' : 'olho'} />
         </button>
       </div>
       {ajuda}
     </div>
-  );
-}
-
-/* Desenhados, não emoji: emoji muda de forma a cada plataforma e nenhum deles
-   lê como "olho" em todas. */
-
-function OlhoAberto() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">
-      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"
-        stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <circle cx="12" cy="12" r="2.6" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  );
-}
-
-function OlhoFechado() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">
-      <path d="M3 4l18 16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M9.9 5.2A9.9 9.9 0 0 1 12 5c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.7M6.4 7.1A17 17 0 0 0 2.5 11s3.5 6 9.5 6a9.7 9.7 0 0 0 3.4-.6"
-        stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }

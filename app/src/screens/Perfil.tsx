@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   AVATAR_COLORS, AVATAR_EMOJIS, LIMITS, NICKNAME_MAX, NICKNAME_MIN,
   type Avatar as AvatarProto,
 } from '@fdp/protocol';
 import { Avatar } from '../components/Avatar';
+import { Icone } from '../components/Icone';
 import type { PublicPlayer } from '../state/tipos';
 import { enviarAvatar, removerAvatar, ErroApi } from '../net/sessao';
 
@@ -63,150 +64,178 @@ export function Perfil({ inicial, jaNaMesa, eu, aoConfirmar, aoVoltar, comConta,
     (p) => p.nickname.trim().toLocaleLowerCase('pt-BR') === limpo.toLocaleLowerCase('pt-BR'),
   );
 
+  const idApelido = useId();
+  const idAjuda = useId();
+  // Curto demais só vira erro depois da primeira letra: acusar o campo vazio
+  // de inválido antes de a pessoa tocar nele é ruído garantido.
+  const curto = limpo.length > 0 && !valido;
+
   return (
-    <div className="pilha">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <button className="fantasma" onClick={aoVoltar} aria-label="Voltar" style={{ minWidth: 44, width: 44, padding: 0 }}>
-          ←
+    <div className="perfil">
+      <div className="perfil-topo">
+        <button className="fantasma so-icone" onClick={aoVoltar} aria-label="Voltar">
+          <Icone nome="voltar" />
         </button>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 500 }}>Perfil</h1>
+          <h1 className="perfil-titulo">Perfil</h1>
           <span className="fraco">{subtitulo ?? 'quem você é na mesa'}</span>
         </div>
       </div>
 
       {/* A prévia é o assento de verdade, não um enfeite: é exatamente assim
-          que os outros vão te ver na mesa. */}
-      <div className="cartao pilha" style={{ gap: 8, alignItems: 'center' }}>
-        <div style={{
-          width: 150, padding: 6, borderRadius: 10,
-          background: 'rgba(8,14,23,0.88)', boxShadow: 'inset 0 0 0 1px var(--linha)',
-        }}>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <Avatar avatar={avatar} tamanho={26} />
-            <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          que os outros vão te ver na mesa. Por isso ela é o destaque da tela,
+          pousada num pedaço de feltro — o resto do formulário existe para
+          mudar o que aparece aqui. O assento repete o desenho de `Assento`
+          (`Feltro.tsx`), um pouco ampliado; vidas e placar são de exemplo. */}
+      <div className="perfil-palco">
+        <div className="perfil-assento">
+          <div className="perfil-assento-quem">
+            <Avatar avatar={avatar} tamanho={34} />
+            <span className={limpo ? 'perfil-assento-nome' : 'perfil-assento-nome perfil-assento-nome--vazio'}>
               {limpo || 'sem nome'}
             </span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3 }}>
-            <span style={{ color: 'var(--vidas)', fontSize: 10, letterSpacing: 1 }}>♥♥♥</span>
-            <span style={{ fontSize: 12 }}><b>2</b><span style={{ color: 'var(--texto-apagado)' }}>/3</span></span>
+          <div className="perfil-assento-placar" aria-hidden>
+            <span className="perfil-assento-vidas">
+              <Icone nome="coracao" tamanho={13} />
+              <Icone nome="coracao" tamanho={13} />
+              <Icone nome="coracao" tamanho={13} />
+            </span>
+            <span className="numero"><b>2</b><span className="perfil-assento-aposta">/3</span></span>
           </div>
         </div>
-        <p className="fraco">é exatamente assim que os outros te veem</p>
+        <p className="perfil-palco-legenda">é exatamente assim que os outros te veem</p>
       </div>
 
-      <div className="cartao pilha" style={{ gap: 6 }}>
-        <span className="rotulo">apelido</span>
-        <input
-          value={apelido}
-          onChange={(e) => setApelido(e.target.value)}
-          maxLength={NICKNAME_MAX}
-          placeholder="Como te chamam"
-          autoComplete="nickname"
-        />
-        {donoDoApelido ? (
-          <span style={{ color: 'var(--vidas)', fontSize: 12 }}>
-            Esse apelido já é de alguém nesta mesa.
-          </span>
-        ) : (
-          <span className="fraco">
-            {limpo.length} de {NICKNAME_MAX} caracteres · mínimo {NICKNAME_MIN}
-          </span>
-        )}
-      </div>
-
-      <div className="cartao pilha" style={{ gap: 10 }}>
-        <span className="rotulo">cor</span>
-        <div role="radiogroup" aria-label="cor do avatar" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {AVATAR_COLORS.map((c) => {
-            const dono = donoDaCor(c);
-            return (
-              <button
-                key={c}
-                role="radio"
-                aria-checked={c === cor}
-                aria-label={dono ? `cor ${c}, já é de ${dono.nickname}` : `cor ${c}`}
-                disabled={dono !== undefined}
-                onClick={() => setCor(c)}
-                style={{
-                  width: 44, height: 44, padding: 0, position: 'relative',
-                  background: 'transparent',
-                  boxShadow: `inset 0 0 0 ${c === cor ? 2 : 1}px ${c === cor ? 'var(--acento)' : 'var(--linha)'}`,
-                  opacity: dono ? 0.5 : 1,
-                }}
-              >
-                <span style={{ width: 22, height: 22, borderRadius: 7, background: `var(--avatar-${c})`, display: 'block', margin: '0 auto' }} />
-                {/* Marca com símbolo, não só com opacidade: cor não pode ser o
-                    único canal, e "apagado" sozinho não diz por quê. */}
-                <span aria-hidden style={{ position: 'absolute', right: 3, bottom: 1, fontSize: 10 }}>
-                  {c === cor ? '✓' : dono ? '✕' : ''}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {donoDaCor(cor) && (
-          <span className="fraco">{cor} já é de {donoDaCor(cor)!.nickname} nesta sala</span>
-        )}
-      </div>
-
-      {/* Foto só para quem tem conta (RF-070): é o que dá um nome ligado ao
-          arquivo, e é a única moderação que existe hoje. */}
-      {comConta && (
-        <div className="cartao pilha" style={{ gap: 8 }}>
-          <span className="rotulo">foto</span>
-          <p className="fraco" style={{ fontSize: 12 }}>
-            Entra por cima do emoji, e o emoji continua embaixo — é ele que
-            aparece enquanto a foto carrega.
-          </p>
-          <FotoDoAvatar
-            atual={imagem}
-            aoTrocar={(url) => setImagem(url)}
+      {/* Um cartão só, com seções — e não um cartão por campo. Quatro caixas
+          iguais empilhadas davam o mesmo peso ao apelido e ao 24º emoji. */}
+      <div className="cartao perfil-ficha">
+        <div className="perfil-secao">
+          <label className="rotulo" htmlFor={idApelido}>apelido</label>
+          <input
+            id={idApelido}
+            value={apelido}
+            onChange={(e) => setApelido(e.target.value)}
+            maxLength={NICKNAME_MAX}
+            placeholder="Como te chamam"
+            autoComplete="nickname"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            aria-invalid={curto || donoDoApelido !== undefined || undefined}
+            aria-describedby={idAjuda}
           />
+          {donoDoApelido ? (
+            <span id={idAjuda} className="campo-ajuda campo-ajuda--erro">
+              <Icone nome="alerta" tamanho={16} traco={2} />
+              Esse apelido já é de alguém nesta mesa.
+            </span>
+          ) : (
+            <span id={idAjuda} className={curto ? 'campo-ajuda campo-ajuda--erro' : 'campo-ajuda'}>
+              {curto && <Icone nome="alerta" tamanho={16} traco={2} />}
+              {limpo.length} de {NICKNAME_MAX} caracteres · mínimo {NICKNAME_MIN}
+            </span>
+          )}
         </div>
-      )}
 
-      <div className="cartao pilha" style={{ gap: 10 }}>
-        <span className="rotulo">emoji</span>
-        <div role="radiogroup" aria-label="emoji do avatar" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {AVATAR_EMOJIS.map((e) => {
-            const dono = donoDoEmoji(e);
-            return (
-              <button
-                key={e}
-                role="radio"
-                aria-checked={e === emoji}
-                aria-label={dono ? `emoji ${e}, já é de ${dono.nickname}` : `emoji ${e}`}
-                disabled={dono !== undefined}
-                onClick={() => setEmoji(e)}
-                style={{
-                  width: 44, height: 44, padding: 0, fontSize: 20, position: 'relative',
-                  background: e === emoji ? 'rgba(145,132,217,0.18)' : 'transparent',
-                  boxShadow: `inset 0 0 0 ${e === emoji ? 2 : 1}px ${e === emoji ? 'var(--acento)' : 'var(--linha)'}`,
-                  opacity: dono ? 0.4 : 1,
-                }}
-              >
-                {e}
-                {/* Símbolo junto da opacidade: apagado sozinho não diz por quê. */}
-                {dono && (
-                  <span aria-hidden style={{ position: 'absolute', right: 2, bottom: 0, fontSize: 10 }}>✕</span>
-                )}
-              </button>
-            );
-          })}
+        <div className="perfil-secao">
+          <span className="rotulo">cor</span>
+          <div role="radiogroup" aria-label="cor do avatar" className="perfil-cores">
+            {AVATAR_COLORS.map((c) => {
+              const dono = donoDaCor(c);
+              return (
+                <button
+                  key={c}
+                  role="radio"
+                  aria-checked={c === cor}
+                  aria-label={dono ? `cor ${c}, já é de ${dono.nickname}` : `cor ${c}`}
+                  disabled={dono !== undefined}
+                  onClick={() => setCor(c)}
+                  className="perfil-cor"
+                  style={{ '--cor': `var(--avatar-${c})` } as React.CSSProperties}
+                >
+                  {/* Marca com símbolo, não só com anel ou opacidade: cor não
+                      pode ser o único canal, e "apagado" sozinho não diz por
+                      quê. */}
+                  {c === cor
+                    ? <Icone nome="check" tamanho={22} traco={2.6} />
+                    : dono ? <Icone nome="fechar" tamanho={20} traco={2.4} /> : null}
+                </button>
+              );
+            })}
+          </div>
+          {donoDaCor(cor) && (
+            <span className="fraco">{cor} já é de {donoDaCor(cor)!.nickname} nesta sala</span>
+          )}
+        </div>
+
+        {/* Foto só para quem tem conta (RF-070): é o que dá um nome ligado ao
+            arquivo, e é a única moderação que existe hoje. */}
+        {comConta && (
+          <div className="perfil-secao">
+            <span className="rotulo">foto</span>
+            <p className="fraco">
+              Entra por cima do emoji, e o emoji continua embaixo — é ele que
+              aparece enquanto a foto carrega.
+            </p>
+            <FotoDoAvatar
+              atual={imagem}
+              aoTrocar={(url) => setImagem(url)}
+            />
+          </div>
+        )}
+
+        <div className="perfil-secao">
+          <span className="rotulo">emoji</span>
+          <div role="radiogroup" aria-label="emoji do avatar" className="perfil-emojis">
+            {AVATAR_EMOJIS.map((e) => {
+              const dono = donoDoEmoji(e);
+              return (
+                <button
+                  key={e}
+                  role="radio"
+                  aria-checked={e === emoji}
+                  aria-label={dono ? `emoji ${e}, já é de ${dono.nickname}` : `emoji ${e}`}
+                  disabled={dono !== undefined}
+                  onClick={() => setEmoji(e)}
+                  className="perfil-emoji"
+                >
+                  <span className="perfil-emoji-cara">{e}</span>
+                  {/* Símbolo junto do fundo e da opacidade: o escolhido leva
+                      um ✓ no canto e o que já tem dono um ✕ — apagado sozinho
+                      não diz por quê. */}
+                  {e === emoji && (
+                    <span aria-hidden className="perfil-emoji-marca">
+                      <Icone nome="check" tamanho={11} traco={3} />
+                    </span>
+                  )}
+                  {dono && (
+                    <span aria-hidden className="perfil-emoji-marca perfil-emoji-marca--dono">
+                      <Icone nome="fechar" tamanho={11} traco={3} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <button
-        disabled={!valido || donoDoApelido !== undefined}
-        onClick={() => {
-          localStorage.setItem('fdp.apelido', limpo);
-          aoConfirmar(limpo, avatar);
-        }}
-      >
-        {rotulo ?? (jaNaMesa ? 'Salvar' : 'Entrar na mesa')}
-      </button>
+      {/* Gruda no rodapé (em `.perfil-acao`): o botão fica abaixo de 24 emojis,
+          e quem só veio digitar o apelido não deveria rolar a tela inteira
+          para achar por onde se entra. */}
+      <div className="perfil-acao">
+        <button
+          className="grande"
+          disabled={!valido || donoDoApelido !== undefined}
+          onClick={() => {
+            localStorage.setItem('fdp.apelido', limpo);
+            aoConfirmar(limpo, avatar);
+          }}
+        >
+          {rotulo ?? (jaNaMesa ? 'Salvar' : 'Entrar na mesa')}
+        </button>
+      </div>
     </div>
   );
 }
@@ -253,7 +282,7 @@ function FotoDoAvatar({ atual, aoTrocar }: {
   }
 
   return (
-    <div className="pilha" style={{ gap: 8 }}>
+    <div className="perfil-foto">
       <input
         ref={campo}
         type="file"
@@ -266,19 +295,20 @@ function FotoDoAvatar({ atual, aoTrocar }: {
         style={{ display: 'none' }}
       />
 
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="perfil-foto-botoes">
         <button
-          className="fantasma"
+          className="fantasma com-icone"
           disabled={ocupado}
+          aria-busy={ocupado || undefined}
           onClick={() => campo.current?.click()}
-          style={{ flex: 1 }}
         >
+          <Icone nome={ocupado ? 'recarregar' : 'camera'} tamanho={18} className={ocupado ? 'entrada-gira' : undefined} />
           {ocupado ? 'Enviando…' : atual ? 'Trocar a foto' : 'Escolher uma foto'}
         </button>
 
         {atual && (
           <button
-            className="fantasma"
+            className="sutil com-icone"
             disabled={ocupado}
             onClick={() => {
               void removerAvatar().then(() => aoTrocar(undefined)).catch(() => {
@@ -286,12 +316,18 @@ function FotoDoAvatar({ atual, aoTrocar }: {
               });
             }}
           >
+            <Icone nome="lixeira" tamanho={18} />
             Tirar
           </button>
         )}
       </div>
 
-      {erro && <p role="alert" style={{ color: 'var(--vidas)', fontSize: 12 }}>{erro}</p>}
+      {erro && (
+        <p role="alert" className="recado recado--perigo">
+          <Icone nome="alerta" tamanho={18} className="conta-icone-perigo" />
+          <span>{erro}</span>
+        </p>
+      )}
     </div>
   );
 }
