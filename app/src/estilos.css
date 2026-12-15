@@ -615,7 +615,6 @@ input[aria-invalid='true'] { border-color: var(--vidas); }
     max(12px, env(safe-area-inset-right))
     calc(24px + env(safe-area-inset-bottom))
     max(12px, env(safe-area-inset-left));
-  animation: folha-veu var(--medio) ease-out;
 }
 
 .folha-painel {
@@ -645,10 +644,16 @@ input[aria-invalid='true'] { border-color: var(--vidas); }
 /* Folha sem faixa de topo (o Perfil traz o próprio cabeçalho). */
 .folha--crua { padding-top: calc(12px + env(safe-area-inset-top)); }
 
-@keyframes folha-veu { from { opacity: 0; } to { opacity: 1; } }
+/* A folha SOBE, e não surge: só `transform`, sem `opacity`.
+ *
+ * Com a opacidade indo de 0 a 1, todo texto da folha passava os primeiros
+ * 200 ms abaixo do piso de contraste — e o `axe-core` mede exatamente nesse
+ * instante, logo depois de o diálogo aparecer (CA-140 reprovou o menu por
+ * isso, em três números de `--texto-fraco`). O deslize diz a mesma coisa —
+ * "isto abriu por cima" — sem deixar texto ilegível no caminho. */
 @keyframes folha-sobe {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: none; }
+  from { transform: translateY(12px); }
+  to   { transform: none; }
 }
 
 @media (min-width: 720px) and (min-height: 560px) {
@@ -757,7 +762,6 @@ input[aria-invalid='true'] { border-color: var(--vidas); }
   display: grid;
   place-items: center;
   padding: 20px;
-  animation: folha-veu var(--medio) ease-out;
 }
 .bloqueio-cartao {
   display: flex;
