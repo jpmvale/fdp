@@ -1,5 +1,6 @@
 import type { BotDifficulty } from '@fdp/protocol';
 import { Avatar } from './Avatar';
+import { Icone } from './Icone';
 import { Vidas } from './Vidas';
 import type { PlayerView, PublicPlayer } from '../state/tipos';
 
@@ -10,6 +11,12 @@ const ROTULO_BOT: Record<BotDifficulty, string> = {
 /**
  * O elemento mais consultado do jogo. Tudo que ele diz precisa ser legível de
  * relance, em 360 px, com oito deles na tela.
+ *
+ * Duas linhas, e não uma: o NOME tem a primeira só para ele, e as etiquetas
+ * descem para a segunda. Numa linha só, "bot · médio" e "host" disputavam a
+ * largura com o apelido e ganhavam — sobrava "Bot B…" ao lado de uma etiqueta
+ * inteira, que é a prioridade ao contrário. O desenho vive em `lobby.css`
+ * (`.jogador`).
  */
 export function CartaoJogador({ jogador, partida, souEu, ehHost, ausente }: {
   jogador: PublicPlayer;
@@ -23,77 +30,99 @@ export function CartaoJogador({ jogador, partida, souEu, ehHost, ausente }: {
   const aposta = partida?.bets?.[jogador.id];
   const vazas = partida?.tricksWon?.[jogador.id] ?? 0;
   const vidas = partida?.lives?.[jogador.id] ?? 0;
+  // O pronto de RF-094 só existe antes da partida, e só para quem está
+  // sentado: a plateia não confirma nada.
+  const mostraPronto = partida === null && !jogador.isSpectator;
+  const temMarcas = mostraPronto || ehHost || souEu || jogador.bot != null || ausente;
+
+  const classes = ['jogador'];
+  // A vez tem borda E seta, nunca só cor (RF-026).
+  if (vez) classes.push('jogador--vez');
+  if (condenado) classes.push('jogador--condenado');
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: 10,
-        alignItems: 'center',
-        padding: '9px 10px',
-        borderRadius: 'var(--r-md)',
-        background: vez ? 'rgba(145,132,217,0.12)' : 'transparent',
-        // A vez tem borda E seta, nunca só cor (RF-026).
-        boxShadow: vez ? 'inset 0 0 0 1px var(--acento)' : 'inset 0 0 0 1px transparent',
-        opacity: condenado ? 0.55 : 1,
-      }}
-    >
-      <Avatar avatar={jogador.avatar} />
+    <div className={classes.join(' ')}>
+      <Avatar avatar={jogador.avatar} tamanho={38} />
 
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          {vez && <span aria-hidden style={{ color: 'var(--acento)' }}>▸</span>}
-          <span style={{
-            fontWeight: 600,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}>
-            {jogador.nickname}{souEu ? ' · você' : ''}
-          </span>
-          {ehHost && <Etiqueta>host</Etiqueta>}
-          {/* Quem é bot fica à vista, com a dificuldade junto: uma mesa que
-              não sabe o que está enfrentando não sabe o que está jogando. */}
-          {jogador.bot && <Etiqueta>bot · {ROTULO_BOT[jogador.bot.difficulty]}</Etiqueta>}
-          {ausente && <Etiqueta tom="alerta">✕ caiu</Etiqueta>}
+      <div className="jogador-corpo">
+        <div className="jogador-topo">
+          {vez && <Icone nome="avancar" tamanho={14} traco={2.5} className="jogador-seta" />}
+          {/* O apelido sozinho no seu elemento: "você" é etiqueta, ao lado, e
+              não um pedaço do nome — assim as reticências comem só o apelido,
+              e nunca a palavra que diz qual das linhas é a sua. */}
+          <span className="jogador-nome">{jogador.nickname}</span>
         </div>
 
+        {temMarcas && (
+          <div className="jogador-marcas">
+            {/* Pronto de RF-094, visível para a mesa inteira.
+                Palavra e não só ícone: um ✓ verde sozinho depende de cor, e
+                metade de quem falta precisa ser identificada de relance.
+                Vem PRIMEIRO na linha: assim os estados formam uma coluna, e
+                achar quem falta é correr o olho por ela. */}
+            {mostraPronto && (jogador.pronto ? (
+              <span
+                className="etiqueta etiqueta--sucesso"
+                aria-label={`${jogador.nickname} está pronto`}
+              >
+                <Icone nome="check" tamanho={12} traco={2.5} />
+                pronto
+              </span>
+            ) : (
+              <span
+                className="etiqueta"
+                aria-label={`${jogador.nickname} ainda não deu pronto`}
+              >
+                aguardando
+              </span>
+            ))}
+            {ehHost && (
+              <span className="etiqueta etiqueta--ouro">
+                <Icone nome="coroa" tamanho={12} traco={2.25} />
+                host
+              </span>
+            )}
+            {souEu && <span className="etiqueta etiqueta--acento">você</span>}
+            {/* Quem é bot fica à vista, com a dificuldade junto: uma mesa que
+                não sabe o que está enfrentando não sabe o que está jogando. */}
+            {jogador.bot && (
+              <span className="etiqueta">
+                <Icone nome="robo" tamanho={12} traco={2.25} />
+                bot · {ROTULO_BOT[jogador.bot.difficulty]}
+              </span>
+            )}
+            {ausente && (
+              <span className="etiqueta etiqueta--perigo">
+                <Icone nome="semSinal" tamanho={12} traco={2.25} />
+                caiu
+              </span>
+            )}
+          </div>
+        )}
+
         {partida && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
+          <div className="jogador-placar">
             <Vidas quantas={vidas} />
             {aposta !== undefined ? (
               // `2/3` é A informação da tela: vazas ganhas contra aposta, sem
               // conta mental.
-              <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <span className="numero">
                 <b>{vazas}</b>
-                <span style={{ color: 'var(--texto-apagado)' }}>/{aposta}</span>
+                <span className="jogador-aposta">/{aposta}</span>
               </span>
             ) : (
-              <span style={{ color: 'var(--texto-apagado)' }}>—</span>
+              <span className="jogador-aposta">—</span>
             )}
           </div>
         )}
       </div>
 
-      {condenado && <Etiqueta tom="morte">☠ já era</Etiqueta>}
+      {condenado && (
+        <span className="etiqueta">
+          <Icone nome="caveira" tamanho={12} traco={2.25} />
+          já era
+        </span>
+      )}
     </div>
-  );
-}
-
-function Etiqueta({ children, tom }: { children: React.ReactNode; tom?: 'alerta' | 'morte' }) {
-  const cor = tom === 'alerta' ? 'var(--vidas)' : tom === 'morte' ? 'var(--texto-medio)' : 'var(--texto-fraco)';
-  return (
-    <span style={{
-      fontSize: 10,
-      letterSpacing: 0.04,
-      textTransform: 'uppercase',
-      padding: '2px 6px',
-      borderRadius: 5,
-      background: 'rgba(255,255,255,0.06)',
-      color: cor,
-      whiteSpace: 'nowrap',
-    }}>
-      {children}
-    </span>
   );
 }
