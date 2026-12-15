@@ -1,4 +1,5 @@
 import { Avatar } from './Avatar';
+import { Icone } from './Icone';
 import { Carta } from './Carta';
 import { cartasDoJogador } from '../plateia';
 import type { PlayerView, PublicPlayer } from '../state/tipos';
@@ -33,45 +34,40 @@ export function Plateia({ partida, jogadores }: {
   if (linhas.length === 0) return null;
 
   return (
-    <div className="cartao pilha" style={{ gap: 8 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+    <div className="cartao pilha plateia">
+      <div className="entre">
         <span className="rotulo">as cartas de todos</span>
-        <span className="fraco" style={{ fontSize: 11 }}>
+        <span className="fraco plateia-legenda">
           na mão · <span style={{ opacity: 0.45 }}>jogadas</span>
         </span>
       </div>
 
       {linhas.map(({ id, naMao, jogadas, nome }) => (
-        <div key={id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {/* 120 px, e não 96: em 96 o "2 na mão · 2 jogadas" saía cortado no
-              meio da palavra, que é pior que não ter contador nenhum — um
-              número truncado convida a ler errado. As cartas ao lado rolam,
-              então a largura sai de onde não custa. */}
-          <div style={{ display: 'flex', gap: 5, alignItems: 'center', width: 120, flexShrink: 0 }}>
+        /* Nome em cima, cartas embaixo. Lado a lado, a coluna do nome tinha
+           120 px e a conta "2 na mão · 2 jogadas" só cabia nela em 9 px —
+           abaixo do piso de leitura. Empilhado, o nome tem a largura toda e as
+           cartas também. */
+        <div key={id} className="plateia-jogador">
+          <div className="plateia-quem">
             {nome && <Avatar avatar={nome.avatar} tamanho={20} />}
-            <div style={{ minWidth: 0 }}>
-              <div style={{
-                fontSize: 11, fontWeight: 600,
-                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-              }}>
-                {/* A vez de quem é continua marcada aqui: quem assiste acompanha
-                    a ordem tanto quanto quem joga. */}
-                {partida.activePlayerId === id && (
-                  <span aria-hidden style={{ color: 'var(--acento)' }}>▸ </span>
-                )}
-                {nome?.nickname ?? '—'}
-              </div>
-              {/* A conta em números, para não depender de contar retângulos. */}
-              <div className="fraco" style={{ fontSize: 9, whiteSpace: 'nowrap' }}>
-                {naMao.length} na mão · {jogadas.length} {jogadas.length === 1 ? 'jogada' : 'jogadas'}
-              </div>
-            </div>
+            <span className="plateia-nome">
+              {/* A vez de quem é continua marcada aqui: quem assiste acompanha
+                  a ordem tanto quanto quem joga. */}
+              {partida.activePlayerId === id && (
+                <Icone nome="avancar" tamanho={11} traco={3} className="feltro-assento-seta" />
+              )}
+              {nome?.nickname ?? '—'}
+            </span>
+            {/* A conta em números, para não depender de contar retângulos. */}
+            <span className="fraco plateia-conta">
+              {naMao.length} na mão · {jogadas.length} {jogadas.length === 1 ? 'jogada' : 'jogadas'}
+            </span>
           </div>
 
-          {/* Rola na horizontal em vez de espremer: sete cartas `mini` são
-              210 px, e numa tela de 360 elas não cabem junto do nome. Espremer
+          {/* Rola na horizontal em vez de espremer: sete cartas `mini` na mão
+              mais as jogadas passam dos 300 px de uma tela de 360. Espremer
               devolveria o mesmo problema que fez este painel existir. */}
-          <div style={{ display: 'flex', gap: 3, overflowX: 'auto', paddingBottom: 2, alignItems: 'center' }}>
+          <div className="plateia-cartas">
             {/* O que AINDA dá para fazer vem primeiro, e é a informação que
                 interessa a quem acompanha: o que já saiu é história. */}
             {naMao.map((c) => (
@@ -82,14 +78,11 @@ export function Plateia({ partida, jogadores }: {
               // Separador, e não só a opacidade: opacidade sozinha some numa
               // tela clara, e "meio apagado" não diz o que a diferença
               // significa (`08` §2 — nunca só a cor).
-              <span aria-hidden style={{
-                width: 1, alignSelf: 'stretch', margin: '0 3px',
-                background: 'var(--linha)', flexShrink: 0,
-              }} />
+              <span aria-hidden className="plateia-separador" />
             )}
 
             {jogadas.map(({ carta, mao }) => (
-              <span key={carta.id} style={{ position: 'relative', display: 'block', flexShrink: 0 }}>
+              <span key={carta.id} className="plateia-jogada">
                 <span style={{ display: 'block', opacity: 0.4, filter: 'saturate(0.5)' }}>
                   <Carta
                     carta={carta}
@@ -100,18 +93,7 @@ export function Plateia({ partida, jogadores }: {
                 {/* O número da mão em que ela saiu. É o que responde "quando",
                     e sem ele as jogadas viram um monte indistinto assim que
                     passam de duas. */}
-                <span
-                  aria-hidden
-                  style={{
-                    position: 'absolute', top: -2, right: -2,
-                    fontSize: 8, lineHeight: 1, padding: '1px 2px',
-                    borderRadius: 3, fontVariantNumeric: 'tabular-nums',
-                    background: 'var(--superficie-2)', color: 'var(--texto-fraco)',
-                    boxShadow: 'inset 0 0 0 1px var(--linha)',
-                  }}
-                >
-                  {mao}
-                </span>
+                <span aria-hidden className="plateia-mao numero">{mao}</span>
               </span>
             ))}
           </div>

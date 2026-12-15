@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Icone } from './Icone';
 import type { ChatMessage, PlayerView } from '../state/tipos';
 
 /**
@@ -167,15 +168,22 @@ export function Balao({ balao, x, y, empilhado, aoSumir }: {
         wordBreak: 'break-word',
         pointerEvents: 'none',
         zIndex: 6,
-        background: vida ? 'rgba(239,77,90,0.92)' : 'var(--superficie-2)',
-        color: vida ? '#fff' : 'var(--texto)',
+        // Chapado e com `--tinta`: branco sobre este vermelho dá 3,4:1, e o
+        // balão de vida é texto de 11 px.
+        background: vida ? 'var(--vidas)' : 'var(--superficie-2)',
+        color: vida ? 'var(--tinta)' : 'var(--texto)',
         boxShadow: vida
           ? '0 4px 14px rgba(0,0,0,0.5)'
           : '0 4px 14px rgba(0,0,0,0.5), inset 0 0 0 1px var(--linha)',
-        fontWeight: vida ? 600 : 400,
+        fontWeight: vida ? 700 : 400,
       }}
     >
-      {balao.texto}
+      {/* O texto do balão de vida termina num ♥ de fonte, que no celular sai
+          como emoji — de outra cor e de outro tamanho. Aqui ele vira o mesmo
+          coração desenhado do resto da mesa. */}
+      {vida
+        ? <>{balao.texto.replace(/\s*♥$/, '')}<Icone nome="coracao" tamanho={11} style={{ marginLeft: 2 }} /></>
+        : balao.texto}
       {/* O bico: é ele que faz o balão SAIR de alguém em vez de flutuar perto. */}
       <span
         aria-hidden
@@ -185,7 +193,7 @@ export function Balao({ balao, x, y, empilhado, aoSumir }: {
           marginLeft: -4,
           [paraBaixo ? 'top' : 'bottom']: -4,
           width: 8, height: 8,
-          background: vida ? 'rgba(239,77,90,0.92)' : 'var(--superficie-2)',
+          background: vida ? 'var(--vidas)' : 'var(--superficie-2)',
           transform: 'rotate(45deg)',
         }}
       />

@@ -12,6 +12,7 @@ import { Anfitriao } from '../components/Anfitriao';
 import { useTelaLarga } from '../telaLarga';
 import { Feltro } from '../components/Feltro';
 import { Vidas } from '../components/Vidas';
+import { Icone } from '../components/Icone';
 import type { Retrato, PlayerView } from '../state/tipos';
 
 export function Mesa({ retrato, eu, partida, selecionada, aoSelecionar, aoApostar, aoJogar, aoAbrirRegras, aoEnviarChat, preJogada, aoPreJogar, aoAbrirPerfil, aoSilenciar, aoExpulsar, mudos, aoAlternarMudo }: {
@@ -54,10 +55,6 @@ export function Mesa({ retrato, eu, partida, selecionada, aoSelecionar, aoAposta
       <div className="mesa-principal pilha">
       <Cabecalho partida={partida} retrato={retrato} aoAbrirRegras={aoAbrirRegras} />
 
-      <AvisoDaVaza partida={partida} nome={nome} eu={eu} />
-
-      {partida.isForeheadRound && <FaixaTesta />}
-
       {/* O zoom do desktop (RF-08x).
 
           O feltro é desenhado para 360 px e tem a geometria MEDIDA em pixels —
@@ -69,34 +66,55 @@ export function Mesa({ retrato, eu, partida, selecionada, aoSelecionar, aoAposta
           Por isso o zoom é `scale` sobre a largura de projeto, e não um layout
           fluido. O sistema de coordenadas de dentro fica intacto — o que o
           teste mede continua valendo, e no monitor a mesa cresce inteira, com
-          carta, avatar e texto na mesma proporção. */}
-      <div className="feltro-palco">
+          carta, avatar e texto na mesma proporção.
+
+          Na testa o palco reserva mais altura: o meu assento carrega a carta
+          virada, e sem isso ele descia por cima da aposta. */}
+      <div className={partida.isForeheadRound ? 'feltro-palco feltro-palco--testa' : 'feltro-palco'}>
         <div className="feltro-zoom">
           <Feltro retrato={retrato} eu={eu} partida={partida} aoAbrirPerfil={aoAbrirPerfil} />
+          {/* Dentro do zoom: o aviso se posiciona em px do feltro e cresce
+              junto com ele. Sobreposto — não desloca nada (ver `.aviso-vaza`). */}
+          <AvisoDaVaza partida={partida} nome={nome} eu={eu} />
         </div>
       </div>
-
-      {!partida.isForeheadRound && <EmpateNaVaza partida={partida} />}
 
       {/* Logo abaixo do feltro, e não no fim: quem assiste está aqui para
           acompanhar as cartas, e elas precisam estar ao lado da mesa a que
           pertencem. Para quem joga, este componente não renderiza nada. */}
       <Plateia partida={partida} jogadores={retrato.players} />
 
-      {!pausada && minhaVez && (
-        partida.phase === 'APOSTAS'
-          ? <Apostas partida={partida} aoApostar={aoApostar} />
-          : <Jogar selecionada={selecionada} aoJogar={aoJogar} unica={partida.hand.length === 1} />
-      )}
+      {/* A zona de ação tem a MESMA forma em todo estado — uma linha de
+          contexto e um controle — para a mão, logo abaixo, não mudar de lugar
+          a cada vez que a vez muda (ver `.mesa-acao`). Fica no DOM mesmo
+          vazia: é ela que guarda o lugar. */}
+      <div className="mesa-acao">
+        {!pausada && minhaVez && partida.phase === 'APOSTAS' ? (
+          <Apostas partida={partida} aoApostar={aoApostar} />
+        ) : (
+          <>
+            <div className="mesa-acao-contexto">
+              {!partida.isForeheadRound && <EmpateNaVaza partida={partida} />}
+            </div>
 
-      {!pausada && !minhaVez && partida.activePlayerId && (
-        <div className="cartao" style={{ textAlign: 'center' }}>
-          <p className="fraco">
-            {partida.phase === 'APOSTAS' ? 'Apostando: ' : 'Vez de '}
-            <b style={{ color: 'var(--texto)' }}>{nome(partida.activePlayerId)}</b>
-          </p>
-        </div>
-      )}
+            {!pausada && minhaVez && (
+              <Jogar selecionada={selecionada} aoJogar={aoJogar} unica={partida.hand.length === 1} />
+            )}
+
+            {!pausada && !minhaVez && partida.activePlayerId && (
+              <p className="recado mesa-vez">
+                <Icone nome="relogio" tamanho={16} />
+                <span>
+                  {partida.phase === 'APOSTAS' ? 'Apostando: ' : 'Vez de '}
+                  <b>{nome(partida.activePlayerId)}</b>
+                </span>
+              </p>
+            )}
+          </>
+        )}
+      </div>
+
+      {partida.isForeheadRound && <FaixaTesta />}
 
       {!partida.isForeheadRound && partida.hand.length > 0 && (
         <Mao
@@ -156,32 +174,33 @@ function Cabecalho({ partida, retrato, aoAbrirRegras }: {
   const estavel = retrato.status !== 'PAUSADA';
 
   return (
-    <div className="cartao" style={{ padding: '10px 0 0' }}>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '0 14px' }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 600 }}>
-            Rodada {partida.roundNumber} · {partida.cardsThisRound} {partida.cardsThisRound === 1 ? 'carta' : 'cartas'}
-          </div>
-          {/* Os `data-*` desta tela são ganchos da suíte E2E (CA-040, CA-041).
+    <div className="cartao mesa-cabecalho">
+      <div className="mesa-cabecalho-topo">
+        <div className="mesa-cabecalho-titulo">
+          Rodada {partida.roundNumber} · {partida.cardsThisRound} {partida.cardsThisRound === 1 ? 'carta' : 'cartas'}
+        </div>
 
-              O E2E precisa comparar mão, fase e vidas ANTES e DEPOIS de uma
-              queda, e a alternativa a um atributo é procurar por texto ou por
-              posição: nas duas o teste quebraria no dia em que alguém mexesse
-              numa palavra — falhando por um motivo que não tem nada a ver com
-              o que ele verifica. */}
-          <div className="fraco" data-fase>
-            {fase}{daVez ? ' · vez de você' : ''}
-            {partida.phase !== 'APOSTAS' && !partida.isForeheadRound &&
-              ` · mão ${partida.trickNumber} de ${partida.cardsThisRound}`}
-          </div>
+        {/* Os `data-*` desta tela são ganchos da suíte E2E (CA-040, CA-041).
+
+            O E2E precisa comparar mão, fase e vidas ANTES e DEPOIS de uma
+            queda, e a alternativa a um atributo é procurar por texto ou por
+            posição: nas duas o teste quebraria no dia em que alguém mexesse
+            numa palavra — falhando por um motivo que não tem nada a ver com
+            o que ele verifica.
+
+            No celular o CSS a manda para uma linha própria, com a largura toda
+            do cartão: ao lado do botão ela quebrava em duas quando a vez
+            chegava, e a mesa descia 17 px. No monitor ela cabe ao lado do
+            título, e a linha a menos vira altura de feltro. */}
+        <div className="fraco mesa-cabecalho-fase" data-fase>
+          {fase}{daVez ? ' · vez de você' : ''}
+          {partida.phase !== 'APOSTAS' && !partida.isForeheadRound &&
+            ` · mão ${partida.trickNumber} de ${partida.cardsThisRound}`}
         </div>
 
         {/* Ponto E palavra: cor sozinha não comunica estado (RF-026). */}
-        <span style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11, color: 'var(--texto-fraco)' }}>
-          <span aria-hidden style={{
-            width: 7, height: 7, borderRadius: '50%',
-            background: estavel ? '#3fb98a' : 'var(--vidas)',
-          }} />
+        <span className={estavel ? 'etiqueta' : 'etiqueta etiqueta--perigo'}>
+          <span aria-hidden className="mesa-estado-ponto" />
           {estavel ? 'estável' : 'pausada'}
         </span>
 
@@ -190,13 +209,8 @@ function Cabecalho({ partida, retrato, aoAbrirRegras }: {
             palpite vindo de fora. */}
         <Assistindo plateia={retrato.players.filter((p) => p.isSpectator)} />
 
-        <button
-          className="fantasma"
-          onClick={aoAbrirRegras}
-          aria-label="Abrir as regras"
-          style={{ minWidth: 44, width: 44, padding: 0 }}
-        >
-          ☰
+        <button className="fantasma so-icone" onClick={aoAbrirRegras} aria-label="Abrir as regras">
+          <Icone nome="menu" />
         </button>
       </div>
 
@@ -284,7 +298,7 @@ function BarraDoTurno({ retrato }: { retrato: Retrato }) {
   }, [prazo]);
 
   if (prazo === null || retrato.status === 'PAUSADA') {
-    return <div style={{ height: 4, margin: '10px 14px 14px' }} />;
+    return <div className="mesa-barra mesa-barra--parada" />;
   }
 
   const fracao = fracaoDaBarra(duracao.current, prazo, agora);
@@ -294,14 +308,10 @@ function BarraDoTurno({ retrato }: { retrato: Retrato }) {
   const apertando = minhaVez && fracao <= 0.25;
 
   return (
-    <div style={{ height: 4, borderRadius: 2, background: 'var(--superficie-2)', margin: '10px 14px 14px', overflow: 'hidden' }}>
+    <div className="mesa-barra">
       <span
-        className={apertando ? 'barra-apertando' : undefined}
-        style={{
-          display: 'block', height: '100%', width: `${fracao * 100}%`,
-          background: apertando ? 'var(--vidas)' : 'var(--acento)',
-          transition: 'width 250ms linear, background 400ms ease',
-        }}
+        className={apertando ? 'mesa-barra-tempo barra-apertando' : 'mesa-barra-tempo'}
+        style={{ width: `${fracao * 100}%` }}
       />
     </div>
   );
@@ -326,6 +336,8 @@ function AvisoDaVaza({ partida, nome, eu }: {
 }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [saindo, setSaindo] = useState(false);
+  // Só desenho: o empate não é vitória de ninguém, e não se veste de verde.
+  const [empate, setEmpate] = useState(false);
   const vistas = useRef(partida.resolvedTricks.length);
   const rodada = useRef(partida.roundNumber);
 
@@ -343,6 +355,7 @@ function AvisoDaVaza({ partida, nome, eu }: {
     if (!ultima) return;
 
     setSaindo(false);
+    setEmpate(ultima.winnerId === null);
     if (ultima.winnerId === null) {
       // Empate silencioso passa por bug (`07` §2.4): diz o valor e quem puxa.
       const puxa = ultima.nextLeaderId;
@@ -369,15 +382,10 @@ function AvisoDaVaza({ partida, nome, eu }: {
       // estiver falando (RNF-035).
       role="status"
       aria-live="polite"
-      className={saindo ? 'aviso-vaza saindo' : 'aviso-vaza'}
-      style={{
-        padding: '8px 12px', borderRadius: 'var(--r-md)', fontSize: 13,
-        textAlign: 'center', fontWeight: 600,
-        background: 'rgba(63,185,138,0.14)',
-        boxShadow: 'inset 0 0 0 1px rgba(63,185,138,0.5)',
-      }}
+      className={`aviso-vaza${empate ? ' aviso-vaza--empate' : ''}${partida.playerOrder.length >= 7 ? ' aviso-vaza--estreito' : ''}${saindo ? ' saindo' : ''}`}
     >
-      {aviso}
+      <Icone nome={empate ? 'info' : 'check'} tamanho={16} traco={2.2} />
+      <span>{aviso}</span>
     </div>
   );
 }
@@ -385,29 +393,25 @@ function AvisoDaVaza({ partida, nome, eu }: {
 /** A tela mais distintiva do jogo, e a que mais precisa de texto explícito. */
 function FaixaTesta() {
   return (
-    <div style={{
-      padding: '10px 12px',
-      borderRadius: 'var(--r-md)',
-      background: 'rgba(145,132,217,0.12)',
-      boxShadow: 'inset 0 0 0 1px var(--acento)',
-      fontSize: 13,
-    }}>
-      <b>Rodada de testa.</b> Você não vê a sua carta — todos os outros veem.
-      Aposte pela cara deles.
+    <div className="recado recado--acento mesa-testa">
+      <Icone nome="olhoCortado" tamanho={18} />
+      <span>
+        <b>Rodada de testa.</b> Você não vê a sua carta — todos os outros veem.
+        Aposte pela cara deles.
+      </span>
     </div>
   );
 }
 
+/** O empate da mão em curso, na linha de contexto da zona de ação. */
 function EmpateNaVaza({ partida }: { partida: PlayerView }) {
   const valor = partida.currentTrick?.annulledValue;
   if (valor === null || valor === undefined) return null;
   return (
-    <div style={{
-      padding: '8px 12px', borderRadius: 'var(--r-md)', fontSize: 13,
-      background: 'rgba(255,255,255,0.05)', textAlign: 'center',
-    }}>
-      Empate em {valor} — ninguém leva a mão.
-    </div>
+    <>
+      <Icone nome="info" tamanho={14} traco={2} />
+      <span>Empate em {valor} — ninguém leva a mão.</span>
+    </>
   );
 }
 
@@ -416,39 +420,39 @@ function Apostas({ partida, aoApostar }: { partida: PlayerView; aoApostar: (v: n
   const testa = partida.cardsThisRound === 1;
 
   return (
-    <div className="cartao pilha" style={{ gap: 10 }}>
-      <span className="rotulo">sua aposta</span>
+    <>
+      <div className="mesa-acao-contexto">
+        <span className="rotulo">sua aposta</span>
+      </div>
       {/* Gancho da suíte E2E: o rótulo do botão muda entre a rodada de testa
           ("Ganho"/"Perco") e as outras (números), e uma das opções pode estar
           PROIBIDA (RJ-051). O teste precisa de "aposte o que der", não de um
           rótulo. */}
-      <div data-apostas style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <div data-apostas className={testa ? 'mesa-apostas mesa-apostas--testa' : 'mesa-apostas'}>
         {opcoes.map((valor) => {
           const proibida = partida.forbiddenBet === valor;
           // Na testa, "Ganho"/"Perco" em vez de 1/0: é o que a pessoa está
           // realmente dizendo, e some a conta mental.
           const rotulo = testa ? (valor === 1 ? 'Ganho' : 'Perco') : String(valor);
           return (
-            <button
-              key={valor}
-              disabled={proibida}
-              onClick={() => aoApostar(valor)}
-              style={{ minWidth: 52, flex: testa ? 1 : '0 0 auto' }}
-            >
+            <button key={valor} disabled={proibida} onClick={() => aoApostar(valor)}>
               {rotulo}
-              {proibida && <span style={{ display: 'block', fontSize: 9 }}>proibido</span>}
+              {proibida && <span className="mesa-aposta-proibido">proibido</span>}
             </button>
           );
         })}
       </div>
       {partida.forbiddenBet !== null && (
         // A regra mais peculiar do jogo. Ninguém pode descobri-la errando.
-        <p className="fraco">
-          Você é o último a apostar: {partida.forbiddenBet} está proibido porque a
-          soma da mesa fecharia em {partida.cardsThisRound}. Alguém vai errar hoje.
+        <p className="recado">
+          <Icone nome="cadeado" tamanho={16} />
+          <span>
+            Você é o último a apostar: {partida.forbiddenBet} está proibido porque a
+            soma da mesa fecharia em {partida.cardsThisRound}. Alguém vai errar hoje.
+          </span>
         </p>
       )}
-    </div>
+    </>
   );
 }
 
@@ -460,9 +464,10 @@ function Jogar({ selecionada, aoJogar, unica }: {
 }) {
   if (unica) {
     return (
-      <div className="cartao" style={{ textAlign: 'center' }}>
-        <p className="fraco">Sua última carta — ela sai sozinha.</p>
-      </div>
+      <p className="recado mesa-vez">
+        <Icone nome="cartas" tamanho={16} />
+        <span>Sua última carta — ela sai sozinha.</span>
+      </p>
     );
   }
   return <JogarBotao selecionada={selecionada} aoJogar={aoJogar} />;
@@ -470,7 +475,12 @@ function Jogar({ selecionada, aoJogar, unica }: {
 
 function JogarBotao({ selecionada, aoJogar }: { selecionada: string | null; aoJogar: (id: string) => void }) {
   return (
-    <button disabled={!selecionada} onClick={() => selecionada && aoJogar(selecionada)}>
+    <button
+      className="grande com-icone mesa-jogar"
+      disabled={!selecionada}
+      onClick={() => selecionada && aoJogar(selecionada)}
+    >
+      {!selecionada && <Icone nome="baixo" tamanho={18} />}
       {selecionada ? 'Jogar esta carta' : 'Escolha uma carta abaixo'}
     </button>
   );
@@ -488,19 +498,26 @@ function Mao({ partida, selecionada, preJogada, aoSelecionar, aoPreJogar, podeJo
   const podePreJogar = !podeJogar && partida.phase === 'VAZAS' && partida.hand.length > 0;
 
   return (
-    <div className="pilha" style={{ gap: 6 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+    <div className="mesa-mao">
+      <div className="entre">
         <span className="rotulo">suas cartas</span>
         {preJogada
-          ? <span className="fraco" style={{ color: 'var(--acento-claro)' }}>sai sozinha na sua vez</span>
+          ? (
+            <span className="fraco mesa-mao-dica--armada">
+              <Icone nome="relogio" tamanho={14} traco={2} />
+              sai sozinha na sua vez
+            </span>
+          )
           /* RJ-023: nenhuma carta fica desabilitada — todas são sempre jogáveis. */
           : <span className="fraco">{podePreJogar ? 'toque para deixar engatilhada' : 'toda carta é jogável'}</span>}
       </div>
-      <div data-mao style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '10px 2px 4px' }}>
+      {/* `data-mao` é gancho da suíte E2E (`[data-mao] button`). A casa em
+          volta de cada carta é o que faz o leque — ver `.mesa-mao-cartas`. */}
+      <div data-mao className="mesa-mao-cartas">
         {partida.hand.map((carta) => {
           const engatilhada = preJogada === carta.id;
           return (
-            <div key={carta.id} style={{ flex: '0 0 auto', position: 'relative' }}>
+            <div key={carta.id} className="mesa-mao-carta">
               <Carta
                 carta={carta}
                 selecionada={selecionada === carta.id || engatilhada}
@@ -518,16 +535,8 @@ function Mao({ partida, selecionada, preJogada, aoSelecionar, aoPreJogar, podeJo
               {/* A marca é o que separa "escolhida" de "vai sair sozinha".
                   Sem ela, as duas se parecem e a segunda surpreende. */}
               {engatilhada && (
-                <span
-                  aria-hidden
-                  style={{
-                    position: 'absolute', top: -6, right: -4,
-                    background: 'var(--acento)', color: '#12101d',
-                    fontSize: 9, fontWeight: 700, lineHeight: 1,
-                    padding: '2px 4px', borderRadius: 6,
-                  }}
-                >
-                  ⏱
+                <span aria-hidden className="mesa-mao-marca">
+                  <Icone nome="relogio" tamanho={14} traco={2.4} />
                 </span>
               )}
             </div>
@@ -552,8 +561,15 @@ export function Resolucao({ partida, nome }: { partida: PlayerView; nome: (id: s
   const caiu = new Set(ultima.eliminatedThisRound);
 
   return (
-    <div className="cartao pilha" style={{ gap: 8 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+    /*
+     * `App.tsx` desenha isto DEPOIS da mesa inteira — no celular, embaixo do
+     * chat e do histórico, fora da tela. `.mesa-acerto` o gruda no pé da
+     * janela (`position: sticky`), por cima da zona de ação e da mão, que
+     * nesta fase estão vazias: o momento de maior carga da partida (`07`
+     * §2.4) aparece onde a pessoa está olhando, sem ela rolar.
+     */
+    <div className="cartao mesa-acerto">
+      <div className="entre">
         <span className="rotulo">rodada {ultima.roundNumber} · acerto de contas</span>
         {ultima.aborted && <span className="fraco">rodada abortada</span>}
       </div>
@@ -563,35 +579,30 @@ export function Resolucao({ partida, nome }: { partida: PlayerView; nome: (id: s
         if (aposta === undefined) return null;
         const fez = ultima.tricksWon[id] ?? 0;
         const perdeu = ultima.livesLost[id] ?? 0;
+        const fora = caiu.has(id);
 
         return (
-          <div key={id} className="pilha" style={{ gap: 4 }}>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
-              <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {nome(id)}
+          <div key={id} className="mesa-acerto-jogador">
+            {/* Três canais em cada linha, nunca só a cor (RNF-031): o ícone
+                (check, coração, caveira), a palavra e o tom. */}
+            <div className={perdeu > 0 ? 'mesa-acerto-linha mesa-acerto-linha--perdeu' : 'mesa-acerto-linha'}>
+              <span aria-hidden className="mesa-acerto-marca">
+                <Icone nome={fora ? 'caveira' : perdeu > 0 ? 'coracao' : 'check'} tamanho={14} traco={2.4} />
               </span>
-              <span style={{ color: 'var(--texto-fraco)' }}>
+              <span className="mesa-acerto-nome">{nome(id)}</span>
+              <span className="mesa-acerto-conta">
                 apostou {aposta} · fez {fez}
               </span>
-              <span style={{
-                color: perdeu > 0 ? 'var(--vidas)' : 'var(--texto-medio)',
-                fontWeight: 600, minWidth: 44, textAlign: 'right',
-              }}>
-                {perdeu > 0 ? `−${perdeu} ${perdeu === 1 ? 'vida' : 'vidas'}` : '✓ acertou'}
+              <span className="mesa-acerto-saldo">
+                {perdeu > 0 ? `−${perdeu} ${perdeu === 1 ? 'vida' : 'vidas'}` : 'acertou'}
               </span>
             </div>
 
             {/* Eliminação tem peso próprio: alguém saiu do jogo, e isso não pode
                 passar como mais uma linha de tabela. */}
-            {caiu.has(id) && (
-              <div style={{
-                display: 'flex', gap: 6, alignItems: 'center',
-                padding: '6px 10px', borderRadius: 'var(--r-sm)',
-                background: 'rgba(239,77,90,0.12)',
-                boxShadow: 'inset 0 0 0 1px var(--vidas)',
-                fontSize: 12,
-              }}>
-                <span aria-hidden>☠</span>
+            {fora && (
+              <div className="recado recado--perigo mesa-acerto-fora">
+                <Icone nome="caveira" tamanho={16} />
                 <span><b>{nome(id)}</b> zerou as vidas e está fora.</span>
               </div>
             )}

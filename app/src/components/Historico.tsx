@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { PlayerView, PublicPlayer } from '../state/tipos';
+import { Icone } from './Icone';
 
 /**
  * O que aconteceu com as vidas, rodada a rodada.
@@ -29,26 +30,25 @@ export function Historico({ partida, jogadores, eu }: {
   const rodadas = [...partida.history].reverse();
 
   return (
-    <div className="cartao" style={{ padding: aberto ? 12 : '2px 12px' }}>
+    <div className="cartao historico">
+      {/* O mesmo cabeçalho de painel do chat, logo acima: `sutil`, porque o
+          botão cru tem fundo roxo e brilho, e abrir um histórico não é a ação
+          principal de tela nenhuma. */}
       <button
+        className="sutil historico-alternar"
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
-        style={{
-          background: 'transparent', color: 'inherit', padding: 0,
-          width: '100%', minHeight: 'var(--toque)', display: 'flex',
-          gap: 8, alignItems: 'center', fontWeight: 400,
-        }}
       >
-        <span aria-hidden>♥</span>
-        <span className="rotulo" style={{ flex: 1, textAlign: 'left' }}>vidas perdidas</span>
+        <Icone nome="coracao" tamanho={18} className="historico-icone" />
+        <span className="rotulo historico-titulo">vidas perdidas</span>
         {rodadas.length > 0 && (
           <span className="fraco">{rodadas.length} {rodadas.length === 1 ? 'rodada' : 'rodadas'}</span>
         )}
-        <span aria-hidden style={{ color: 'var(--texto-apagado)' }}>{aberto ? '⌃' : '⌄'}</span>
+        <Icone nome={aberto ? 'cima' : 'baixo'} tamanho={18} className="historico-seta" />
       </button>
 
       {aberto && (
-        <div className="pilha" style={{ gap: 10, marginTop: 10, maxHeight: 220, overflowY: 'auto' }}>
+        <div className="pilha historico-corpo">
           {rodadas.length === 0 && (
             <p className="fraco" style={{ textAlign: 'center', padding: '12px 0' }}>
               Nenhuma rodada fechou ainda.
@@ -62,7 +62,7 @@ export function Historico({ partida, jogadores, eu }: {
             const caiu = new Set(rodada.eliminatedThisRound);
 
             return (
-              <div key={rodada.roundNumber} className="pilha" style={{ gap: 4 }}>
+              <div key={rodada.roundNumber} className="pilha historico-rodada">
                 <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
                   <span className="rotulo">
                     rodada {rodada.roundNumber} · {rodada.cardsThisRound}{' '}
